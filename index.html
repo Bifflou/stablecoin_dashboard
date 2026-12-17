@@ -563,6 +563,13 @@
       text-decoration: line-through;
       text-decoration-color: var(--text-mute);
     }
+    .legend-pill.is-locked { cursor: not-allowed; }
+    .legend-pill.is-shaking { animation: pill-shake 0.32s ease; }
+    @keyframes pill-shake {
+      0%, 100% { transform: translateX(0); }
+      25%      { transform: translateX(-3px); }
+      75%      { transform: translateX(3px); }
+    }
     .legend-pill-dot {
       width: 8px;
       height: 8px;
@@ -1171,18 +1178,35 @@
         btn.className = 'legend-pill';
         btn.innerHTML = `<span class="legend-pill-dot" style="background:${item.color}"></span>${item.label}`;
         btn.addEventListener('click', () => {
+          // At least one series must stay visible
+          if (isLastVisible(i)) {
+            btn.classList.remove('is-shaking');
+            void btn.offsetWidth;   // restart the animation on repeated clicks
+            btn.classList.add('is-shaking');
+            return;
+          }
           onToggle(i);
           // Persist the full state for this chart
           if (!hiddenStates[chartId]) hiddenStates[chartId] = {};
           items.forEach((it, j) => { hiddenStates[chartId][it.label] = getHidden(j); });
           refresh();
         });
+        btn.addEventListener('animationend', () => btn.classList.remove('is-shaking'));
         wrap.appendChild(btn);
         return btn;
       });
 
+      function isLastVisible(i) {
+        return !getHidden(i) && items.every((_, j) => j === i || getHidden(j));
+      }
+
       function refresh() {
-        pillEls.forEach((btn, i) => btn.classList.toggle('is-hidden', getHidden(i)));
+        pillEls.forEach((btn, i) => {
+          const locked = isLastVisible(i);
+          btn.classList.toggle('is-hidden', getHidden(i));
+          btn.classList.toggle('is-locked', locked);
+          btn.title = locked ? 'At least one series must stay visible' : '';
+        });
       }
       refresh();
       return refresh;
@@ -1656,6 +1680,8 @@
           onClick(event, elements, chart) {
             if (!elements.length) return;
             const i = elements[0].index;
+            const visibleCount = active.filter((_, j) => chart.getDataVisibility(j)).length;
+            if (chart.getDataVisibility(i) && visibleCount <= 1) return;
             chart.toggleDataVisibility(i);
             prevHoveredIdx = -1;
             chart.data.datasets[0].backgroundColor = active.map((d, j) =>
@@ -1683,7 +1709,9 @@
 
       // Restore persisted hidden state
       if (hasHiddenState) {
-        active.forEach((d, i) => { if (saved[d.chain.label]) pieChart.toggleDataVisibility(i); });
+        if (!active.every(d => saved[d.chain.label])) {
+          active.forEach((d, i) => { if (saved[d.chain.label]) pieChart.toggleDataVisibility(i); });
+        }
         // Sync backgroundColor so hidden slices are already at 20% opacity
         pieChart.data.datasets[0].backgroundColor = active.map((d, i) =>
           pieChart.getDataVisibility(i) ? d.chain.color + 'CC' : d.chain.color + '20'
