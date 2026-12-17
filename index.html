@@ -416,6 +416,13 @@
     .chg-neg  { color: var(--red-neg); }
     .chg-zero { color: var(--text-mute); }
 
+    /* Base chart height; must stay above the RESPONSIVE block so breakpoints can override it */
+    .chart-wrap { position: relative; height: 300px; }
+
+    /* Grid items default to min-width:auto, so Chart.js' inline canvas width would keep the
+       columns from shrinking after a resize or a phone rotation (horizontal overflow) */
+    .global-grid > *, .expand-inner > * { min-width: 0; }
+
     /* ════════════════════════════════════════════════════════════════════════
        RESPONSIVE — breakpoints consolidés
        xs  < 480px   téléphone portrait
@@ -458,7 +465,7 @@
 
     /* ── Tablette paysage (≤ 1199px) ────────────────────────────────────── */
     @media (max-width: 1199px) {
-      .col-ticker, .col-peg, .col-mica { display: none; }
+      .col-ticker { display: none; }
       .cchain-h7d, .cchain-h1m, .cchain-mc7d, .cchain-mc1m { display: none; }
     }
 
@@ -467,7 +474,7 @@
       .main-content   { padding: 1.5rem 1.75rem; }
       .kpi-grid       { grid-template-columns: repeat(2, 1fr); }
       .expand-inner   { grid-template-columns: 1fr; }
-      .col-1m, .col-7d, .col-type, .col-h7d, .col-h1m { display: none; }
+      .col-1m, .col-7d, .col-h7d, .col-h1m { display: none; }
       .cchain-h1d, .cchain-mc1d, .cchain-native { display: none; }
     }
 
@@ -479,7 +486,7 @@
       .global-grid    { grid-template-columns: 1fr; }
       .kpi-grid       { gap: 0.9rem; margin-bottom: 1.5rem; }
       .chart-wrap     { height: 260px; }
-      .col-ticker, .col-peg, .col-type, .col-mica, .col-chains, .col-7d, .col-h1d { display: none; }
+      .col-ticker, .col-chains, .col-7d, .col-h1d { display: none; }
       .tracker-row td { padding: 0.85rem 0.75rem; }
       .token-logo     { width: 30px; height: 30px; }
       .chain-logo     { width: 30px; height: 30px; }
@@ -524,8 +531,6 @@
       text-transform: uppercase;
       letter-spacing: 0.08em;
     }
-
-    .chart-wrap { position: relative; height: 300px; }
 
     /* ── Chart legend pills ──────────────────────────────────────────────── */
     .chart-pills-wrap {
@@ -705,6 +710,20 @@
 
     .toggle-btn svg { display: block; }
 
+    /* ── Period presets (7D · 30D · 90D · 1Y · All), under the range navigator ── */
+    .range-presets { display: inline-flex; margin-top: 8px; padding: 1px; }
+    .range-presets .toggle-btn {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      letter-spacing: 0.02em;
+    }
+    .range-presets .toggle-btn:not(.active):not(:disabled):hover { color: var(--text); }
+    .range-presets .toggle-btn.active { background: var(--border-hi); color: var(--text); }
+    .range-presets .toggle-btn:disabled { opacity: 0.35; cursor: default; }
+    @media (pointer: coarse) {
+      .range-presets .toggle-btn { font-size: 0.72rem; padding: 6px 11px; }
+    }
+
 
     /* ── External tooltip ────────────────────────────────────────────────── */
     .chart-tooltip {
@@ -866,9 +885,6 @@
             <th style="width:36px">#</th>
             <th class="th-sortable th-name" data-sort="name" style="width:190px">Token <span class="sort-icon" id="si-name">↕</span></th>
             <th class="col-ticker" style="width:72px">Ticker</th>
-            <th class="col-peg" style="width:60px">Peg</th>
-            <th class="col-type" style="width:96px">Type</th>
-            <th class="col-mica" style="width:80px">MiCA</th>
             <th class="col-chains" style="width:130px">Chains</th>
             <th class="th-sortable th-right col-holders" data-sort="holders" style="width:100px">Holders <span class="sort-icon" id="si-holders">↕</span></th>
             <th class="th-right col-h1d" style="width:64px">1D</th>
@@ -951,16 +967,29 @@
       },
     ];
 
+    // One colour per chain and per token, shared by every chart, pill and KPI dot.
+    // Tokens are warm, chains are cool/pink, so the two families never look alike.
+    const CHAIN_COLORS = {
+      'Ethereum':   '#627EEA',
+      'Solana':     '#9945FF',
+      'XRP Ledger': '#00B4A0',
+      'Stellar':    '#E056A0',
+    };
+    const TOKEN_COLORS = {
+      EURCV: '#F2994A',
+      USDCV: '#F2C94C',
+    };
+
     const EURCV_CHAINS = [
-      { label: 'Ethereum',   color: '#627EEA', mcapFile: 'data/marketcap.json',         holdersFile: 'data/holders.json' },
-      { label: 'Solana',     color: '#9945FF', mcapFile: 'data/sol_marketcap.json',      holdersFile: 'data/sol_holders.json' },
-      { label: 'XRP Ledger', color: '#00B4A0', mcapFile: 'data/xrpl_marketcap.json',    holdersFile: 'data/xrpl_holders.json' },
-      { label: 'Stellar',    color: '#2D9CDB', mcapFile: 'data/stellar_marketcap.json', holdersFile: 'data/stellar_holders.json' },
+      { label: 'Ethereum',   color: CHAIN_COLORS['Ethereum'],   mcapFile: 'data/marketcap.json',         holdersFile: 'data/holders.json' },
+      { label: 'Solana',     color: CHAIN_COLORS['Solana'],     mcapFile: 'data/sol_marketcap.json',      holdersFile: 'data/sol_holders.json' },
+      { label: 'XRP Ledger', color: CHAIN_COLORS['XRP Ledger'], mcapFile: 'data/xrpl_marketcap.json',    holdersFile: 'data/xrpl_holders.json' },
+      { label: 'Stellar',    color: CHAIN_COLORS['Stellar'],    mcapFile: 'data/stellar_marketcap.json', holdersFile: 'data/stellar_holders.json' },
     ];
 
     const USDCV_CHAINS = [
-      { label: 'Ethereum', color: '#627EEA', mcapFile: 'data/usdcv_eth_marketcap.json', holdersFile: 'data/usdcv_eth_holders.json' },
-      { label: 'Solana',   color: '#9945FF', mcapFile: 'data/usdcv_sol_marketcap.json', holdersFile: 'data/usdcv_sol_holders.json' },
+      { label: 'Ethereum', color: CHAIN_COLORS['Ethereum'], mcapFile: 'data/usdcv_eth_marketcap.json', holdersFile: 'data/usdcv_eth_holders.json' },
+      { label: 'Solana',   color: CHAIN_COLORS['Solana'],   mcapFile: 'data/usdcv_sol_marketcap.json', holdersFile: 'data/usdcv_sol_holders.json' },
     ];
 
     // ── Formatters ──────────────────────────────────────────────────────────────
@@ -1214,22 +1243,35 @@
 
     // ── Range navigator (DefiLlama-style zoom strip) ────────────────────────────
     function removeRangeNav(canvasId) {
-      document.getElementById(canvasId)?.parentElement?.parentElement?.querySelector('.range-nav')?.remove();
+      const card = document.getElementById(canvasId)?.parentElement?.parentElement;
+      card?.querySelectorAll('.range-nav, .range-presets').forEach(e => e.remove());
     }
 
     // Selection is kept as category indices [lo, hi] inside the domain [domMin, domMax].
     // domMin follows the earliest visible series (legend toggles), domMax is the last date.
+    const RANGE_PRESETS = [
+      { key: '7D',  days: 7 },
+      { key: '30D', days: 30 },
+      { key: '90D', days: 90 },
+      { key: '1Y',  days: 365 },
+      { key: 'All', days: null },
+    ];
+
     function createRangeNav(canvasId, rawDates, getDomainStart) {
       const chartId = canvasId.replace(/^chart-/, '');
       const domMax  = rawDates.length - 1;
       let domMin = Math.min(getDomainStart() ?? 0, domMax);
       let lo = domMin, hi = domMax;
-      let chart = null, el, mini, maskL, maskR, win, hL, hR;
+      let preset = null;   // key of the active period button, null for a custom range
+      let chart = null, el, mini, maskL, maskR, win, hL, hR, presetBtns = null;
       let drag = null, raf = 0, drawRaf = 0, lastSig = null, lastRefs = [];
 
-      // A null bound means "stick to the data edge", so new daily data keeps showing up
+      // A preset is stored as "last N days" so it follows new daily data;
+      // a custom range uses dates, where a null bound sticks to the data edge
       const saved = navRanges[chartId];
-      if (saved) {
+      if (saved?.preset) {
+        setPreset(saved.preset);
+      } else if (saved) {
         const at = (iso, fallback) => {
           const i = iso ? rawDates.indexOf(iso) : -1;
           return i >= 0 ? i : fallback;
@@ -1238,6 +1280,13 @@
         hi = at(saved.to, domMax);
       }
       clamp();
+
+      function setPreset(key) {
+        const p = RANGE_PRESETS.find(x => x.key === key);
+        preset = p && p.days ? key : null;
+        hi = domMax;
+        lo = preset ? Math.max(domMin, domMax - p.days) : domMin;
+      }
 
       function minSpan() { return Math.min(7, domMax - domMin); }
 
@@ -1255,6 +1304,7 @@
 
       function apply() {
         if (isFull()) delete navRanges[chartId];
+        else if (preset) navRanges[chartId] = { preset };
         else navRanges[chartId] = { from: lo <= domMin ? null : rawDates[lo], to: hi >= domMax ? null : rawDates[hi] };
         if (!chart) return;
         chart.options.scales.x.min = lo;
@@ -1271,7 +1321,22 @@
         win.style.width = (b - a) + '%';
         hL.style.left = a + '%';
         hR.style.left = b + '%';
-        el.style.display = domMax - domMin < 2 ? 'none' : '';
+        const tooShort = domMax - domMin < 2;
+        el.style.display = tooShort ? 'none' : '';
+        if (presetBtns) {
+          presetBtns.wrap.style.display = tooShort ? 'none' : '';
+          // A full range is "All"; a period longer than the available history is the same as All
+          const active = isFull() ? 'All' : preset;
+          presetBtns.btns.forEach(({ p, btn }) => {
+            btn.classList.toggle('active', p.key === active);
+            btn.disabled = p.days != null && p.days >= domMax - domMin;
+          });
+        }
+      }
+
+      function animateTo() {
+        apply();
+        chart.update({ duration: 400, easing: 'easeInOutQuart' });
       }
 
       // Grey area of the stacked total of visible series over the domain
@@ -1361,6 +1426,7 @@
         if (!drag) return;
         if (!drag.moved && Math.abs(e.clientX - drag.x0) < 3) return;
         drag.moved = true;
+        preset = null;
         const i  = idxAt(e.clientX);
         const ms = minSpan();
         if (drag.mode === 'left') {
@@ -1390,6 +1456,7 @@
         // Plain click outside the window: recentre the window on that date
         if (!drag.moved && drag.mode === 'create') {
           const span = hi - lo;
+          preset = null;
           lo = Math.max(domMin, Math.min(Math.round(drag.i0 - span / 2), domMax - span));
           hi = lo + span;
           apply();
@@ -1399,10 +1466,8 @@
       }
 
       function reset() {
-        lo = domMin;
-        hi = domMax;
-        apply();
-        chart.update({ duration: 400, easing: 'easeInOutQuart' });
+        setPreset('All');
+        animateTo();
       }
 
       return {
@@ -1416,7 +1481,7 @@
         mount(c) {
           chart = c;
           const chartWrap = chart.canvas.parentElement;
-          chartWrap.parentElement.querySelector('.range-nav')?.remove();
+          chartWrap.parentElement.querySelectorAll('.range-nav, .range-presets').forEach(e => e.remove());
           el = document.createElement('div');
           el.className = 'range-nav';
           el.title = 'Drag to zoom · double-click to reset';
@@ -1437,13 +1502,34 @@
           layout();
           onChartUpdate();
         },
+        // Period buttons, right under the navigator
+        mountPresets() {
+          const wrap = document.createElement('div');
+          wrap.className = 'toggle-wrap range-presets';
+          const btns = RANGE_PRESETS.map(p => {
+            const btn = document.createElement('button');
+            btn.className = 'toggle-btn';
+            btn.textContent = p.key;
+            btn.addEventListener('click', () => {
+              setPreset(p.key);
+              clamp();
+              animateTo();
+            });
+            wrap.appendChild(btn);
+            return { p, btn };
+          });
+          el.after(wrap);
+          presetBtns = { wrap, btns };
+          layout();
+        },
         // Legend toggle: domain start follows the earliest visible series
         syncDomain() {
           const s = getDomainStart();
           if (s == null) return;
           const wasFull = isFull();
           domMin = Math.min(s, domMax);
-          if (wasFull) { lo = domMin; hi = domMax; }
+          if (preset) setPreset(preset);
+          else if (wasFull) { lo = domMin; hi = domMax; }
           clamp();
           apply();
         },
@@ -1536,6 +1622,7 @@
           lineChart.update({ duration: 400, easing: 'easeInOutQuart' });
         }
       );
+      nav.mountPresets();
       return lineChart;
     }
 
@@ -1818,16 +1905,8 @@
 
     function buildKpiCards() {
       // Chain metadata
-      const ALL_CHAINS = [
-        { label: 'Ethereum',   color: '#627EEA' },
-        { label: 'Solana',     color: '#9945FF' },
-        { label: 'XRP Ledger', color: '#00B4A0' },
-        { label: 'Stellar',    color: '#2D9CDB' },
-      ];
-      const TOKEN_META = [
-        { label: 'EURCV', color: '#6B7FD4' },
-        { label: 'USDCV', color: '#9B6DC5' },
-      ];
+      const ALL_CHAINS = GLOBAL_CHAIN_CHAINS;
+      const TOKEN_META = GLOBAL_TOKEN_CHAINS;
 
       // ── Currency-aware keys & formatters ──────────────────────────────────
       const isUSD      = currentCurrency === 'USD';
@@ -1932,17 +2011,8 @@
     }
 
     // ── Global overview helpers ─────────────────────────────────────────────────
-    const GLOBAL_TOKEN_CHAINS = [
-      { label: 'EURCV', color: '#6B7FD4' },
-      { label: 'USDCV', color: '#9B6DC5' },
-    ];
-
-    const GLOBAL_CHAIN_CHAINS = [
-      { label: 'Ethereum',   color: '#627EEA' },
-      { label: 'Solana',     color: '#9945FF' },
-      { label: 'XRP Ledger', color: '#00B4A0' },
-      { label: 'Stellar',    color: '#2D9CDB' },
-    ];
+    const GLOBAL_TOKEN_CHAINS = Object.entries(TOKEN_COLORS).map(([label, color]) => ({ label, color }));
+    const GLOBAL_CHAIN_CHAINS = Object.entries(CHAIN_COLORS).map(([label, color]) => ({ label, color }));
 
     // Merge N series [{series, key}] → [{date, value}] summed per day with forward-fill
     function mergeSeries(inputs) {
@@ -2168,11 +2238,6 @@
     const TOKEN_DEFS = [
       {
         id: 'eurcv', name: 'EUR CoinVertible', ticker: 'EURCV',
-        peg: { symbol: '€', code: 'EUR' },
-        issuer: 'SG Forge',
-        type: 'Centralized',
-        mica: 'Yes',
-        integration: 'Native',
         logo: './img/eurcv.png',
         chainDefs: EURCV_CHAINS,
         chainLogos: [
@@ -2184,11 +2249,6 @@
       },
       {
         id: 'usdcv', name: 'USD CoinVertible', ticker: 'USDCV',
-        peg: { symbol: '$', code: 'USD' },
-        issuer: 'SG Forge',
-        type: 'Centralized',
-        mica: 'Yes',
-        integration: 'Native',
         logo: './img/usdcv.png',
         chainDefs: USDCV_CHAINS,
         chainLogos: [
@@ -2355,10 +2415,10 @@
       });
     }
 
-    // Colors used for token series inside chain accordion charts
+    // Token series inside chain accordion charts (same colours as everywhere else)
     const TOKEN_SERIES = {
-      eurcv: { label: 'EURCV', color: '#E2601A' },
-      usdcv: { label: 'USDCV', color: '#2D9CDB' },
+      eurcv: { label: 'EURCV', color: TOKEN_COLORS.EURCV },
+      usdcv: { label: 'USDCV', color: TOKEN_COLORS.USDCV },
     };
 
     // Per-chain accordion state
@@ -2657,9 +2717,6 @@
             <span class="td-name-text">${token.name}</span>
           </td>
           <td class="td-ticker col-ticker">${token.ticker}</td>
-          <td class="td-ticker col-peg">${token.peg ? token.peg.code : '—'}</td>
-          <td class="td-ticker col-type">${token.type || '—'}</td>
-          <td class="td-ticker col-mica">${token.mica || '—'}</td>
           <td class="td-chains col-chains">${chainLogosHtml}</td>
           <td class="td-holders col-holders" title="* Non-deduplicated cross-chain count">${fmtSpaced(token.holders)}<span class="holders-star">*</span></td>
           <td class="td-change col-h1d">${fmtChg(token.holdChg1d, token.holdChg1dAbs, 'holders').html}</td>
@@ -2679,7 +2736,7 @@
         trExp.className = 'tracker-expand-row';
         trExp.dataset.token = token.id;
         const td = document.createElement('td');
-        td.colSpan = 16;
+        td.colSpan = 13;
         const expandBody = document.createElement('div');
         expandBody.className = 'expand-body';
         expandBody.id = 'expand-' + token.id;
