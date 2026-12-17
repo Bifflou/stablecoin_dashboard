@@ -42,6 +42,8 @@
       --chart-bg:    #0C1330;
       --pie-border:  #161b22;
       --row-hover:   rgba(255,255,255,0.03);
+      --nav-mask:    rgba(5,9,26,0.62);
+      --nav-window:  rgba(168,184,216,0.07);
     }
 
     [data-theme="light"] {
@@ -56,6 +58,8 @@
       --chart-bg:    #FFFFFF;
       --pie-border:  #EFF2FA;
       --row-hover:   rgba(0,0,0,0.04);
+      --nav-mask:    rgba(239,242,250,0.7);
+      --nav-window:  rgba(52,64,112,0.06);
     }
 
     body {
@@ -566,6 +570,85 @@
       flex-shrink: 0;
     }
 
+    /* ── Range navigator (zoom strip under line charts) ─────────────────── */
+    .range-nav {
+      position: relative;
+      height: 40px;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-deep);
+      cursor: crosshair;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+    }
+    .range-nav > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    .range-nav-mask {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--nav-mask);
+      pointer-events: none;
+    }
+    .range-nav-mask.left  { left: 0;  border-radius: 5px 0 0 5px; }
+    .range-nav-mask.right { right: 0; border-radius: 0 5px 5px 0; }
+    .range-nav-window {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--nav-window);
+      border-top: 1px solid var(--border-hi);
+      border-bottom: 1px solid var(--border-hi);
+      cursor: grab;
+      touch-action: none;
+    }
+    .range-nav.is-dragging .range-nav-window { cursor: grabbing; }
+    .range-nav-handle {
+      position: absolute;
+      top: 50%;
+      z-index: 2;
+      width: 10px;
+      height: 24px;
+      margin-left: -5px;
+      transform: translateY(-50%);
+      background: var(--bg-card);
+      border: 1px solid var(--text-mute);
+      border-radius: 3px;
+      cursor: ew-resize;
+      touch-action: none;
+      transition: border-color 0.15s;
+    }
+    .range-nav-handle::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 2px;
+      right: 2px;
+      border-left: 1px solid var(--text-mute);
+      border-right: 1px solid var(--text-mute);
+    }
+    .range-nav-handle:hover { border-color: var(--text-sec); }
+    /* Animate programmatic moves (legend toggle, reset, click-to-recentre), never while dragging */
+    .range-nav:not(.is-dragging) .range-nav-mask,
+    .range-nav:not(.is-dragging) .range-nav-window,
+    .range-nav:not(.is-dragging) .range-nav-handle {
+      transition: left 0.35s ease, width 0.35s ease, border-color 0.15s;
+    }
+    @media (pointer: coarse) {
+      .range-nav        { height: 44px; }
+      .range-nav-handle { width: 16px; height: 30px; margin-left: -8px; }
+      .range-nav-handle::before { left: 4px; right: 4px; top: 8px; bottom: 8px; }
+    }
+
     #last-updated { margin-top: 2rem; font-size: 0.72rem; color: var(--text-mute); }
 
     .card-header {
@@ -1057,6 +1140,244 @@
       return refresh;
     }
 
+    // ── Range navigator (DefiLlama-style zoom strip) ────────────────────────────
+    function removeRangeNav(canvasId) {
+      document.getElementById(canvasId)?.parentElement?.parentElement?.querySelector('.range-nav')?.remove();
+    }
+
+    // Selection is kept as category indices [lo, hi] inside the domain [domMin, domMax].
+    // domMin follows the earliest visible series (legend toggles), domMax is the last date.
+    function createRangeNav(canvasId, rawDates, getDomainStart) {
+      const chartId = canvasId.replace(/^chart-/, '');
+      const domMax  = rawDates.length - 1;
+      let domMin = Math.min(getDomainStart() ?? 0, domMax);
+      let lo = domMin, hi = domMax;
+      let chart = null, el, mini, maskL, maskR, win, hL, hR;
+      let drag = null, raf = 0, drawRaf = 0, lastSig = null, lastRefs = [];
+
+      // A null bound means "stick to the data edge", so new daily data keeps showing up
+      const saved = navRanges[chartId];
+      if (saved) {
+        const at = (iso, fallback) => {
+          const i = iso ? rawDates.indexOf(iso) : -1;
+          return i >= 0 ? i : fallback;
+        };
+        lo = at(saved.from, domMin);
+        hi = at(saved.to, domMax);
+      }
+      clamp();
+
+      function minSpan() { return Math.min(7, domMax - domMin); }
+
+      function clamp() {
+        lo = Math.max(domMin, Math.min(lo, domMax));
+        hi = Math.max(domMin, Math.min(hi, domMax));
+        if (hi - lo < minSpan()) {
+          hi = Math.min(domMax, lo + minSpan());
+          lo = Math.max(domMin, hi - minSpan());
+        }
+      }
+
+      const isFull = () => lo <= domMin && hi >= domMax;
+      const frac   = i => domMax > domMin ? (i - domMin) / (domMax - domMin) : 0;
+
+      function apply() {
+        if (isFull()) delete navRanges[chartId];
+        else navRanges[chartId] = { from: lo <= domMin ? null : rawDates[lo], to: hi >= domMax ? null : rawDates[hi] };
+        if (!chart) return;
+        chart.options.scales.x.min = lo;
+        chart.options.scales.x.max = hi;
+        layout();
+      }
+
+      function layout() {
+        if (!el) return;
+        const a = frac(lo) * 100, b = frac(hi) * 100;
+        maskL.style.width = a + '%';
+        maskR.style.width = (100 - b) + '%';
+        win.style.left  = a + '%';
+        win.style.width = (b - a) + '%';
+        hL.style.left = a + '%';
+        hR.style.left = b + '%';
+        el.style.display = domMax - domMin < 2 ? 'none' : '';
+      }
+
+      // Grey area of the stacked total of visible series over the domain
+      function drawMini() {
+        drawRaf = 0;
+        if (!el || !chart) return;
+        const w = el.clientWidth, h = el.clientHeight;
+        if (!w || !h || domMax <= domMin) return;
+        const dpr = window.devicePixelRatio || 1;
+        mini.width  = Math.round(w * dpr);
+        mini.height = Math.round(h * dpr);
+        const c = mini.getContext('2d');
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c.clearRect(0, 0, w, h);
+
+        const vis = chart.data.datasets.filter((d, j) => chart.isDatasetVisible(j));
+        const n = domMax - domMin + 1;
+        const totals = new Array(n);
+        let max = 0;
+        for (let k = 0; k < n; k++) {
+          let s = 0;
+          for (const d of vis) s += d.data[domMin + k] || 0;
+          totals[k] = s;
+          if (s > max) max = s;
+        }
+        if (!max) return;
+
+        const xAt = k => (k / (n - 1)) * w;
+        const yAt = v => h - (v / max) * (h - 5);
+        const col = cv('--text-mute');
+        c.beginPath();
+        c.moveTo(0, h);
+        for (let k = 0; k < n; k++) c.lineTo(xAt(k), yAt(totals[k]));
+        c.lineTo(w, h);
+        c.closePath();
+        c.globalAlpha = 0.28;
+        c.fillStyle = col;
+        c.fill();
+        c.beginPath();
+        for (let k = 0; k < n; k++) k ? c.lineTo(xAt(k), yAt(totals[k])) : c.moveTo(xAt(k), yAt(totals[k]));
+        c.globalAlpha = 0.85;
+        c.strokeStyle = col;
+        c.lineWidth = 1;
+        c.stroke();
+        c.globalAlpha = 1;
+      }
+
+      function scheduleDraw() { if (!drawRaf) drawRaf = requestAnimationFrame(drawMini); }
+
+      // Redraw the mini chart only when its inputs change (new data arrays, visibility, domain),
+      // not on the update('none') calls fired while dragging
+      function onChartUpdate() {
+        if (!el) return;
+        const sig  = domMin + '|' + chart.data.datasets.map((d, j) => chart.isDatasetVisible(j) ? 1 : 0).join('');
+        const refs = chart.data.datasets.map(d => d.data);
+        if (sig === lastSig && refs.length === lastRefs.length && refs.every((r, k) => r === lastRefs[k])) return;
+        lastSig = sig;
+        lastRefs = refs;
+        drawMini();
+      }
+
+      function idxAt(clientX) {
+        const r = el.getBoundingClientRect();
+        const f = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+        return domMin + f * (domMax - domMin);
+      }
+
+      function commitDrag() {
+        raf = 0;
+        apply();
+        chart.update('none');
+      }
+
+      function onDown(e, mode) {
+        if (e.button !== 0 || domMax - domMin < 2) return;
+        e.preventDefault();
+        e.stopPropagation();
+        hideAllTooltips();
+        drag = { mode, x0: e.clientX, i0: idxAt(e.clientX), lo0: lo, hi0: hi, moved: false };
+        el.classList.add('is-dragging');
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      }
+
+      function onMove(e) {
+        if (!drag) return;
+        if (!drag.moved && Math.abs(e.clientX - drag.x0) < 3) return;
+        drag.moved = true;
+        const i  = idxAt(e.clientX);
+        const ms = minSpan();
+        if (drag.mode === 'left') {
+          lo = Math.min(Math.round(i), hi - ms);
+        } else if (drag.mode === 'right') {
+          hi = Math.max(Math.round(i), lo + ms);
+        } else if (drag.mode === 'move') {
+          const span = drag.hi0 - drag.lo0;
+          lo = Math.max(domMin, Math.min(Math.round(drag.lo0 + i - drag.i0), domMax - span));
+          hi = lo + span;
+        } else {
+          const a = Math.round(drag.i0), b = Math.round(i);
+          lo = Math.min(a, b);
+          hi = Math.max(a, b);
+          if (hi - lo < ms) { if (b >= a) hi = lo + ms; else lo = hi - ms; }
+        }
+        clamp();
+        if (!raf) raf = requestAnimationFrame(commitDrag);
+      }
+
+      function onUp() {
+        if (!drag) return;
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        el.classList.remove('is-dragging');
+        // Plain click outside the window: recentre the window on that date
+        if (!drag.moved && drag.mode === 'create') {
+          const span = hi - lo;
+          lo = Math.max(domMin, Math.min(Math.round(drag.i0 - span / 2), domMax - span));
+          hi = lo + span;
+          apply();
+          chart.update({ duration: 350, easing: 'easeOutQuart' });
+        }
+        drag = null;
+      }
+
+      function reset() {
+        lo = domMin;
+        hi = domMax;
+        apply();
+        chart.update({ duration: 400, easing: 'easeInOutQuart' });
+      }
+
+      return {
+        get min() { return lo; },
+        get max() { return hi; },
+        plugin: {
+          id: 'rangeNav',
+          afterUpdate: () => onChartUpdate(),
+          resize: () => scheduleDraw(),
+        },
+        mount(c) {
+          chart = c;
+          const chartWrap = chart.canvas.parentElement;
+          chartWrap.parentElement.querySelector('.range-nav')?.remove();
+          el = document.createElement('div');
+          el.className = 'range-nav';
+          el.title = 'Drag to zoom · double-click to reset';
+          el.innerHTML = `
+            <canvas></canvas>
+            <div class="range-nav-mask left"></div>
+            <div class="range-nav-mask right"></div>
+            <div class="range-nav-window"></div>
+            <div class="range-nav-handle left"></div>
+            <div class="range-nav-handle right"></div>`;
+          chartWrap.after(el);
+          [mini, maskL, maskR, win, hL, hR] = el.children;
+          hL.addEventListener('pointerdown', e => onDown(e, 'left'));
+          hR.addEventListener('pointerdown', e => onDown(e, 'right'));
+          win.addEventListener('pointerdown', e => onDown(e, 'move'));
+          el.addEventListener('pointerdown', e => onDown(e, 'create'));
+          el.addEventListener('dblclick', reset);
+          layout();
+          onChartUpdate();
+        },
+        // Legend toggle: domain start follows the earliest visible series
+        syncDomain() {
+          const s = getDomainStart();
+          if (s == null) return;
+          const wasFull = isFull();
+          domMin = Math.min(s, domMax);
+          if (wasFull) { lo = domMin; hi = domMax; }
+          clamp();
+          apply();
+        },
+      };
+    }
+
     // ── Line chart ──────────────────────────────────────────────────────────────
     function buildLineChart(canvasId, stackedData, fmtVal, fmtAxis, rates) {
       const { labels, rawDates, paired, filled } = stackedData;
@@ -1083,9 +1404,29 @@
         };
       });
 
+      // Datasets are stored in reversed-paired order → pill[i] = dataset[i]
+      const pairedRev = [...paired].reverse();
+      let lineChart = null;
+      const isVisible = j => lineChart ? lineChart.isDatasetVisible(j) : !datasets[j].hidden;
+
+      // Index of the earliest start date among visible series (null when all hidden)
+      function visibleStartIdx() {
+        let minDate = null;
+        pairedRev.forEach((p, j) => {
+          if (!isVisible(j)) return;
+          if (!minDate || p.startDate < minDate) minDate = p.startDate;
+        });
+        if (!minDate) return null;
+        const i = rawDates.indexOf(minDate);
+        return i >= 0 ? i : 0;
+      }
+
+      // Range is computed before the chart exists so the first render keeps its intro animation
+      const nav = createRangeNav(canvasId, rawDates, visibleStartIdx);
+
       const textSec = cv('--text-sec');
       const gridCol = cv('--border');
-      const lineChart = new Chart(ctx, {
+      lineChart = new Chart(ctx, {
         type: 'line',
         data: { labels, datasets },
         options: {
@@ -1097,26 +1438,13 @@
             tooltip: { enabled: false, external: makeTooltipHandler(fmtVal, paired, rates, rawDates) },
           },
           scales: {
-            x: { ticks: { color: textSec, maxTicksLimit: 8, maxRotation: 0 }, grid: { color: gridCol } },
+            x: { min: nav.min, max: nav.max, ticks: { color: textSec, maxTicksLimit: 8, maxRotation: 0 }, grid: { color: gridCol } },
             y: { stacked: true, beginAtZero: true, ticks: { color: textSec, callback: fmtAxis }, grid: { color: gridCol } },
           },
         },
+        plugins: [nav.plugin],
       });
-
-      // Datasets are stored in reversed-paired order → pill[i] = dataset[i]
-      const pairedRev = [...paired].reverse();
-
-      function syncXRange() {
-        let minDate = null;
-        pairedRev.forEach((p, j) => {
-          if (!lineChart.isDatasetVisible(j)) return;
-          if (!minDate || p.startDate < minDate) minDate = p.startDate;
-        });
-        if (!minDate) return;
-        const minIdx = rawDates.indexOf(minDate);
-        lineChart.options.scales.x.min = labels[minIdx >= 0 ? minIdx : 0];
-        lineChart.options.scales.x.max = labels[labels.length - 1];
-      }
+      nav.mount(lineChart);
 
       buildPillLegend(
         canvasId,
@@ -1125,7 +1453,7 @@
         i => !lineChart.isDatasetVisible(i),
         i => {
           lineChart.data.datasets[i].hidden = lineChart.isDatasetVisible(i);
-          syncXRange();
+          nav.syncDomain();
           lineChart.update({ duration: 400, easing: 'easeInOutQuart' });
         }
       );
@@ -1145,6 +1473,7 @@
     }
 
     function buildPieChart(canvasId, seriesArr, chains, valueKey, fmtVal) {
+      removeRangeNav(canvasId);
       const ctx     = document.getElementById(canvasId).getContext('2d');
       const chartId = canvasId.replace(/^chart-/, '');
       const saved   = hiddenStates[chartId] || {};
@@ -1669,6 +1998,8 @@
     // Persistent hidden-series state: { [chartId]: { [seriesLabel]: boolean } }
     // chartId = canvasId without the "chart-" prefix (e.g. "eurcv-mcap", "global-mcap-token")
     const hiddenStates = {};
+    // Persistent zoom range per line chart: { [chartId]: { from: iso|null, to: iso|null } }
+    const navRanges = {};
     let eurusdRates     = {};
 
     const state = {
@@ -2065,7 +2396,7 @@
         document.querySelector(`.chain-row[data-chain="${chainId}"]`)?.classList.add('is-open');
         document.querySelector(`.chain-row[data-chain="${chainId}"] .row-arrow`)?.classList.add('open');
         if (body) {
-          body.style.maxHeight = '900px';
+          body.style.maxHeight = '1200px';
           setTimeout(() => { rebuildChainChart(chainId, 'mcap'); rebuildChainChart(chainId, 'holders'); }, 50);
         }
       }
@@ -2122,7 +2453,7 @@
         const expandBody = document.createElement('div');
         expandBody.className = 'expand-body';
         expandBody.id = `chain-expand-${chain.id}`;
-        expandBody.style.maxHeight = isOpen ? '900px' : '0';
+        expandBody.style.maxHeight = isOpen ? '1200px' : '0';
         const expandInner = document.createElement('div');
         expandInner.className = 'expand-inner';
         expandInner.innerHTML = makeChainExpandInner(chain.id);
@@ -2269,7 +2600,7 @@
         const expandBody = document.createElement('div');
         expandBody.className = 'expand-body';
         expandBody.id = 'expand-' + token.id;
-        expandBody.style.maxHeight = isOpen ? '900px' : '0';
+        expandBody.style.maxHeight = isOpen ? '1200px' : '0';
         const expandInner = document.createElement('div');
         expandInner.className = 'expand-inner';
         expandInner.innerHTML = makeExpandInner(token);
@@ -2327,7 +2658,7 @@
           if (arrow) arrow.classList.add('open');
         }
         if (body) {
-          body.style.maxHeight = '900px';
+          body.style.maxHeight = '1200px';
           // Rebuild charts after animation completes
           body.addEventListener('transitionend', function handler(e) {
             if (e.propertyName !== 'max-height') return;
