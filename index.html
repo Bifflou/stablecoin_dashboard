@@ -979,6 +979,54 @@
       return `${d}/${m}/${String(y).slice(2)}`;
     }
 
+    // ── Date axis ticks (DefiLlama-style: only calendar boundaries) ─────────────
+    // Picks the finest step (days → months → years) whose label count fits the axis width,
+    // then keeps only the ticks that land on that boundary: "2025" at Jan 1, "Mar" on the 1st, "8 Mar".
+    const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const DATE_STEPS = [
+      { unit: 'day',   k: 1, days: 1 },
+      { unit: 'day',   k: 2, days: 2 },
+      { unit: 'day',   k: 7, days: 7 },
+      { unit: 'day',   k: 14, days: 15 },
+      { unit: 'month', k: 1, days: 30.4 },
+      { unit: 'month', k: 3, days: 91 },
+      { unit: 'month', k: 6, days: 182 },
+      { unit: 'year',  k: 1, days: 365 },
+      { unit: 'year',  k: 2, days: 730 },
+      { unit: 'year',  k: 5, days: 1826 },
+    ];
+    const MIN_TICK_SPACING = 56;   // px between two labels
+
+    function makeDateTicks(rawDates) {
+      const parts = rawDates.map(s => [+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)]);
+
+      function label(i, step) {
+        const p = parts[i];
+        if (!p) return null;
+        const [y, m, d] = p;
+        if (step.unit === 'year')  return m === 0 && d === 1 && y % step.k === 0 ? String(y) : null;
+        if (step.unit === 'month') return d === 1 && m % step.k === 0 ? (m === 0 ? String(y) : MONTHS_SHORT[m]) : null;
+        if (d === 1) return m === 0 ? String(y) : MONTHS_SHORT[m];
+        const onDay = step.k === 14 ? d === 15
+                    : step.k === 7  ? d === 8 || d === 15 || d === 22
+                    : (d - 1) % step.k === 0 && d < 30;
+        return onDay ? `${d} ${MONTHS_SHORT[m]}` : null;
+      }
+
+      return {
+        afterBuildTicks(axis) {
+          const span = Math.max(1, axis.max - axis.min);
+          const maxLabels = Math.max(2, Math.floor((axis.width || 300) / MIN_TICK_SPACING));
+          const step = DATE_STEPS.find(s => span / s.days <= maxLabels) || DATE_STEPS[DATE_STEPS.length - 1];
+          axis._dateStep = step;
+          axis.ticks = axis.ticks.filter(t => label(t.value, step) !== null);
+        },
+        callback(value) {
+          return label(value, this._dateStep);
+        },
+      };
+    }
+
     // ── Theme helpers ───────────────────────────────────────────────────────────
     function cv(name) {
       return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -1423,6 +1471,7 @@
 
       // Range is computed before the chart exists so the first render keeps its intro animation
       const nav = createRangeNav(canvasId, rawDates, visibleStartIdx);
+      const dateTicks = makeDateTicks(rawDates);
 
       const textSec = cv('--text-sec');
       const gridCol = cv('--border');
@@ -1438,7 +1487,13 @@
             tooltip: { enabled: false, external: makeTooltipHandler(fmtVal, paired, rates, rawDates) },
           },
           scales: {
-            x: { min: nav.min, max: nav.max, ticks: { color: textSec, maxTicksLimit: 8, maxRotation: 0 }, grid: { color: gridCol } },
+            x: {
+              min: nav.min,
+              max: nav.max,
+              afterBuildTicks: dateTicks.afterBuildTicks,
+              ticks: { color: textSec, maxRotation: 0, autoSkip: false, callback: dateTicks.callback },
+              grid: { color: gridCol },
+            },
             y: { stacked: true, beginAtZero: true, ticks: { color: textSec, callback: fmtAxis }, grid: { color: gridCol } },
           },
         },
