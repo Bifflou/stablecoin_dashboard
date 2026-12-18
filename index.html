@@ -141,23 +141,35 @@
     .tracker-view-header .section-title { margin-bottom: 0; }
     .toggle-chg-mode { margin-left: auto; }
 
-    /* ── Chain table grouped header ──────────────────────────────────────── */
-    .th-group {
-      text-align: center !important;
-      border-left: 1px solid var(--border);
-      letter-spacing: 0.08em;
+    /* ── Table grouped header: "HOLDERS" / "MARKET CAP" over Total · 1D · 7D · 1M ──
+       Built by buildHeaderGroups() as a first header row with one cell per column (same
+       classes, so responsive hiding stays in sync). A 1px underline spans each group. */
+    .tracker-table thead tr.th-group-row th {
+      padding: 0.7rem 1.1rem 0.4rem;
+      border-bottom: none;
+      text-align: left;
+      color: var(--text-sec);
+      letter-spacing: 0.14em;
     }
-    .th-group-child {
-      border-left: 1px solid var(--border);
+    .tracker-table thead tr.th-group-row th.th-grp {
+      background-image: linear-gradient(var(--border-hi), var(--border-hi));
+      background-repeat: no-repeat;
+      background-position: left bottom;
+      background-size: 100% 1px;
     }
-    .th-group-child:first-of-type { border-left: none; }
+    /* Inset the start of each underline so two adjacent groups never merge into one line */
+    .tracker-table thead tr.th-group-row th.th-grp-start {
+      background-position: right bottom;
+      background-size: calc(100% - 0.7rem) 1px;
+    }
+    .tracker-table thead tr.th-group-row + tr th { padding-top: 0.45rem; }
 
     /* ── Global overview ─────────────────────────────────────────────────── */
     .global-overview { margin-bottom: 2.5rem; }
 
     .global-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 1.25rem;
     }
 
@@ -206,13 +218,6 @@
       letter-spacing: -0.02em;
     }
 
-    .kpi-main-sub {
-      font-size: 0.78rem;
-      color: var(--text-sec);
-      margin-top: 0.2rem;
-      font-weight: 400;
-    }
-
     .kpi-variation {
       font-size: 0.73rem;
       font-weight: 600;
@@ -221,13 +226,25 @@
     .kpi-variation.pos { color: var(--green); }
     .kpi-variation.neg { color: var(--red-neg); }
 
+    .kpi-star { font-size: 0.55em; font-weight: 600; color: var(--text-mute); vertical-align: super; margin-left: 2px; cursor: help; }
+
+    /* Share bar: one segment per token / chain, same colours as the charts */
+    .kpi-bar {
+      display: flex;
+      gap: 2px;
+      height: 6px;
+      margin-top: 0.9rem;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .kpi-bar-seg { flex-basis: 0; min-width: 3px; height: 100%; transition: opacity 0.15s; }
+    .kpi-bar:hover .kpi-bar-seg:not(:hover) { opacity: 0.45; }
+
     .kpi-details {
-      margin-top: 0.85rem;
-      padding-top: 0.85rem;
-      border-top: 1px solid var(--border);
+      margin-top: 0.8rem;
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
+      gap: 0.4rem;
     }
 
     .kpi-row {
@@ -235,13 +252,13 @@
       align-items: center;
       gap: 7px;
       font-size: 0.77rem;
+      font-variant-numeric: tabular-nums;
     }
 
     .kpi-dot      { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-    .kpi-row-name { color: var(--text-sec); flex: 1; min-width: 0; white-space: nowrap; font-weight: 400; }
+    .kpi-row-name { color: var(--text-sec); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
     .kpi-row-val  { color: var(--text); font-weight: 600; white-space: nowrap; }
-    .kpi-row-pct  { color: var(--text-sec); font-size: 0.68rem; white-space: nowrap; }
-    .kpi-note-tiny { margin-top: 0.4rem; font-size: 0.65rem; color: var(--text-sec); font-style: italic; }
+    .kpi-row-pct  { color: var(--text-mute); font-size: 0.68rem; white-space: nowrap; width: 3.4em; text-align: right; }
 
     /* ── Token tracker table ─────────────────────────────────────────────── */
     .tracker-section { margin-bottom: 2.5rem; }
@@ -407,7 +424,7 @@
     /* ── Change % cells ─────────────────────────────────────────────────── */
     .td-change {
       width: 72px;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -415,6 +432,12 @@
     .chg-pos  { color: var(--green); }
     .chg-neg  { color: var(--red-neg); }
     .chg-zero { color: var(--text-mute); }
+    /* Change columns are narrow: tighter side padding so "+229.80%" fits without touching its neighbour */
+    .tracker-row td.td-change,
+    .tracker-table thead th[data-group]:not([data-group-label]) { padding-left: 0.4rem; padding-right: 0.4rem; }
+    /* Rank and arrow columns are only ~40px wide */
+    .tracker-table tr:not(.tracker-expand-row) > :first-child { padding-left: 0.9rem; padding-right: 0.3rem; }
+    .tracker-table tr:not(.tracker-expand-row) > :last-child  { padding-left: 0.3rem; padding-right: 0.9rem; }
 
     /* Base chart height; must stay above the RESPONSIVE block so breakpoints can override it */
     .chart-wrap { position: relative; height: 300px; }
@@ -438,6 +461,7 @@
     @media (min-width: 1920px) {
       .main-content   { padding: 2.5rem 4rem; }
       .chart-wrap     { height: 360px; }
+      .global-grid    { grid-template-columns: repeat(4, 1fr); }
       .kpi-main       { font-size: 1.9rem; }
     }
 
@@ -458,14 +482,16 @@
       .chain-logo + .chain-logo { margin-left: -12px; }
     }
 
-    /* ── Tablette paysage / petit laptop (≤ 1399px) ─────────────────────── */
+    /* ── Tables: columns drop out in the same order in both views ─────────────
+       ≤1399 ticker / native token · ≤1199 7D and 1M · ≤1023 chain or token logos
+       ≤767 holders 1D · ≤479 holders and market cap 1D (see phone block) */
     @media (max-width: 1399px) {
-      .global-grid { grid-template-columns: repeat(2, 1fr); }
+      .col-ticker, .cchain-native { display: none; }
     }
 
     /* ── Tablette paysage (≤ 1199px) ────────────────────────────────────── */
     @media (max-width: 1199px) {
-      .col-ticker { display: none; }
+      .col-7d, .col-1m, .col-h7d, .col-h1m { display: none; }
       .cchain-h7d, .cchain-h1m, .cchain-mc7d, .cchain-mc1m { display: none; }
     }
 
@@ -474,8 +500,7 @@
       .main-content   { padding: 1.5rem 1.75rem; }
       .kpi-grid       { grid-template-columns: repeat(2, 1fr); }
       .expand-inner   { grid-template-columns: 1fr; }
-      .col-1m, .col-7d, .col-h7d, .col-h1m { display: none; }
-      .cchain-h1d, .cchain-mc1d, .cchain-native { display: none; }
+      .col-chains, .cchain-tokens { display: none; }
     }
 
     /* ── Téléphone paysage / petite tablette (≤ 767px) ─────────────────── */
@@ -486,11 +511,17 @@
       .global-grid    { grid-template-columns: 1fr; }
       .kpi-grid       { gap: 0.9rem; margin-bottom: 1.5rem; }
       .chart-wrap     { height: 260px; }
-      .col-ticker, .col-chains, .col-7d, .col-h1d { display: none; }
+      .col-h1d, .cchain-h1d { display: none; }
       .tracker-row td { padding: 0.85rem 0.75rem; }
       .token-logo     { width: 30px; height: 30px; }
       .chain-logo     { width: 30px; height: 30px; }
-      .cchain-tokens  { display: none; }
+    }
+
+    /* ── Small phones / phone landscape (≤ 599px): tables keep #, name, market cap ── */
+    @media (max-width: 599px) {
+      .col-1d, .col-holders, .cchain-mc1d, .cchain-holders { display: none; }
+      /* The name column takes whatever is left instead of a fixed 190px */
+      .tracker-table th.th-name { width: auto !important; }
     }
 
     /* ── Téléphone portrait (≤ 479px) ───────────────────────────────────── */
@@ -498,12 +529,21 @@
       header          { padding: 0 0.9rem; }
       .header-badge   { display: none; }
       .main-content   { padding: 1rem 0.75rem; }
-      .kpi-grid       { grid-template-columns: 1fr; gap: 0.75rem; }
-      .kpi-main       { font-size: 1.45rem; }
+      /* Header: "CoinVertible" + icon-only theme toggle, so it stays on one line */
+      .h1-suffix, .btn-label { display: none; }
+      /* KPI: compact 2×2 (headline + share bar); the breakdown lives in the charts below */
+      .kpi-grid       { grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }
+      .kpi-card       { padding: 0.85rem 0.9rem; }
+      .kpi-label      { font-size: 0.58rem; letter-spacing: 0.1em; margin-bottom: 0.45rem; }
+      .kpi-main       { font-size: 1.2rem; }
+      .kpi-bar        { margin-top: 0.65rem; height: 5px; }
+      .kpi-details    { display: none; }
+      .tracker-table thead tr.th-group-row th { padding: 0.55rem 0.65rem 0.3rem; }
       .global-grid    { gap: 0.75rem; }
       .chart-wrap     { height: 220px; }
       /* Tableau : garde seulement #, Nom, Market Cap, Flèche */
-      .col-1d, .col-holders { display: none; }
+      .tracker-table thead tr > th:first-child,
+      .tracker-table thead tr > th:last-child { width: 28px !important; }
       .tracker-table  { min-width: unset; }
       .tracker-table thead th { padding: 0.55rem 0.65rem; font-size: 0.6rem; }
       .tracker-row td { padding: 0.75rem 0.65rem; font-size: 0.82rem; }
@@ -770,12 +810,12 @@
 <body>
   <header>
     <div class="header-accent"></div>
-    <h1>CoinVertible Dashboard</h1>
+    <h1>CoinVertible<span class="h1-suffix"> Dashboard</span></h1>
     <span class="header-badge">SG Forge</span>
     <div style="display:flex; align-items:center; gap:8px; margin-left:auto; flex-shrink:0;">
       <div class="toggle-wrap">
-        <button class="toggle-btn" id="btn-light" onclick="setTheme('light')">☀ Light</button>
-        <button class="toggle-btn" id="btn-dark"  onclick="setTheme('dark')">🌙 Dark</button>
+        <button class="toggle-btn" id="btn-light" onclick="setTheme('light')" title="Light theme">☀<span class="btn-label"> Light</span></button>
+        <button class="toggle-btn" id="btn-dark"  onclick="setTheme('dark')" title="Dark theme">🌙<span class="btn-label"> Dark</span></button>
       </div>
       <div class="toggle-wrap">
         <button class="toggle-btn active" id="btn-usd" onclick="setCurrency('USD')">USD</button>
@@ -801,7 +841,7 @@
 
       <div class="card">
         <div class="card-header">
-          <h2 id="global-mcap-token-title">Total Market Cap by Token (USD)</h2>
+          <h2 id="global-mcap-token-title">Market Cap by Token (USD)</h2>
           <div class="toggle-wrap">
             <button class="toggle-btn active" id="global-mcap-token-btn-line" onclick="setGlobalView('mcap-token','line')" title="Line">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polyline points="1,12 5,7 8,9 11,4 15,6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -816,7 +856,7 @@
 
       <div class="card">
         <div class="card-header">
-          <h2 id="global-mcap-chain-title">Total Market Cap by Chain (USD)</h2>
+          <h2 id="global-mcap-chain-title">Market Cap by Chain (USD)</h2>
           <div class="toggle-wrap">
             <button class="toggle-btn active" id="global-mcap-chain-btn-line" onclick="setGlobalView('mcap-chain','line')" title="Line">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polyline points="1,12 5,7 8,9 11,4 15,6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -831,7 +871,7 @@
 
       <div class="card">
         <div class="card-header">
-          <h2>Total Holders by Token</h2>
+          <h2>Holders by Token</h2>
           <div class="toggle-wrap">
             <button class="toggle-btn active" id="global-holders-token-btn-line" onclick="setGlobalView('holders-token','line')" title="Line">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polyline points="1,12 5,7 8,9 11,4 15,6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -846,7 +886,7 @@
 
       <div class="card">
         <div class="card-header">
-          <h2>Total Holders by Chain</h2>
+          <h2>Holders by Chain</h2>
           <div class="toggle-wrap">
             <button class="toggle-btn active" id="global-holders-chain-btn-line" onclick="setGlobalView('holders-chain','line')" title="Line">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polyline points="1,12 5,7 8,9 11,4 15,6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -883,17 +923,17 @@
         <thead>
           <tr>
             <th style="width:36px">#</th>
-            <th class="th-sortable th-name" data-sort="name" style="width:190px">Token <span class="sort-icon" id="si-name">↕</span></th>
-            <th class="col-ticker" style="width:72px">Ticker</th>
+            <th class="th-sortable th-name" data-sort="name" style="width:205px">Token <span class="sort-icon" id="si-name">↕</span></th>
+            <th class="col-ticker" style="width:80px">Ticker</th>
             <th class="col-chains" style="width:130px">Chains</th>
-            <th class="th-sortable th-right col-holders" data-sort="holders" style="width:100px">Holders <span class="sort-icon" id="si-holders">↕</span></th>
-            <th class="th-right col-h1d" style="width:64px">1D</th>
-            <th class="th-right col-h7d" style="width:64px">7D</th>
-            <th class="th-right col-h1m" style="width:64px">1M</th>
-            <th class="th-sortable th-right col-mcap" data-sort="mcap" style="width:120px">Market Cap <span class="sort-icon" id="si-mcap">↓</span></th>
-            <th class="th-right col-1d" style="width:64px">1D</th>
-            <th class="th-right col-7d" style="width:64px">7D</th>
-            <th class="th-right col-1m" style="width:64px">1M</th>
+            <th class="th-sortable th-right col-holders" data-sort="holders" data-group="holders" data-group-label="Holders" style="width:90px">Total <span class="sort-icon" id="si-holders">↕</span></th>
+            <th class="th-right col-h1d" data-group="holders" style="width:80px">1D</th>
+            <th class="th-right col-h7d" data-group="holders" style="width:80px">7D</th>
+            <th class="th-right col-h1m" data-group="holders" style="width:80px">1M</th>
+            <th class="th-sortable th-right col-mcap" data-sort="mcap" data-group="mcap" data-group-label="Market Cap" style="width:115px">Total <span class="sort-icon" id="si-mcap">↓</span></th>
+            <th class="th-right col-1d" data-group="mcap" style="width:80px">1D</th>
+            <th class="th-right col-7d" data-group="mcap" style="width:80px">7D</th>
+            <th class="th-right col-1m" data-group="mcap" style="width:80px">1M</th>
             <th style="width:40px"></th>
           </tr>
         </thead>
@@ -909,17 +949,17 @@
         <thead>
           <tr>
             <th style="width:36px">#</th>
-            <th class="th-name" style="width:190px;text-align:left">Blockchain</th>
+            <th class="th-name" style="width:205px;text-align:left">Blockchain</th>
             <th class="cchain-native" style="width:72px">Native</th>
             <th class="cchain-tokens" style="width:120px">Tokens</th>
-            <th class="th-right" style="width:100px">Holders</th>
-            <th class="th-right cchain-h1d" style="width:64px">1D</th>
-            <th class="th-right cchain-h7d" style="width:64px">7D</th>
-            <th class="th-right cchain-h1m" style="width:64px">1M</th>
-            <th class="th-right" style="width:120px">Market Cap</th>
-            <th class="th-right cchain-mc1d" style="width:64px">1D</th>
-            <th class="th-right cchain-mc7d" style="width:64px">7D</th>
-            <th class="th-right cchain-mc1m" style="width:64px">1M</th>
+            <th class="th-right cchain-holders" data-group="holders" data-group-label="Holders" style="width:90px">Total</th>
+            <th class="th-right cchain-h1d" data-group="holders" style="width:80px">1D</th>
+            <th class="th-right cchain-h7d" data-group="holders" style="width:80px">7D</th>
+            <th class="th-right cchain-h1m" data-group="holders" style="width:80px">1M</th>
+            <th class="th-right" data-group="mcap" data-group-label="Market Cap" style="width:115px">Total</th>
+            <th class="th-right cchain-mc1d" data-group="mcap" style="width:80px">1D</th>
+            <th class="th-right cchain-mc7d" data-group="mcap" style="width:80px">7D</th>
+            <th class="th-right cchain-mc1m" data-group="mcap" style="width:80px">1M</th>
             <th style="width:40px"></th>
           </tr>
         </thead>
@@ -993,26 +1033,36 @@
     ];
 
     // ── Formatters ──────────────────────────────────────────────────────────────
-    function fmtSpaced(v) {
-      return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    // English conventions everywhere: 7,755 · $607.81M · 17 Dec 2026
+    function fmtInt(v) {
+      return Math.round(v).toLocaleString('en-US');
     }
-    function fmtUSD(v)  { return '$ ' + fmtSpaced(v); }
-    function fmtEUR(v)  { return '€ ' + fmtSpaced(v); }
-    function fmtAxisUSD(v) {
-      if (v >= 1e9) return '$' + (v / 1e9).toFixed(1) + 'B';
-      if (v >= 1e6) return '$' + (v / 1e6).toFixed(0) + 'M';
-      if (v >= 1e3) return '$' + (v / 1e3).toFixed(0) + 'K';
-      return '$' + v;
+    // Compact money: $607.81M, $16.09M, $29.4K, $25
+    function fmtMoney(v, sym) {
+      const a = Math.abs(v);
+      if (a >= 1e9) return sym + (v / 1e9).toFixed(2) + 'B';
+      if (a >= 1e6) return sym + (v / 1e6).toFixed(2) + 'M';
+      if (a >= 1e3) return sym + (v / 1e3).toFixed(1) + 'K';
+      return sym + fmtInt(v);
     }
-    function fmtAxisEUR(v) {
-      if (v >= 1e9) return '€' + (v / 1e9).toFixed(1) + 'B';
-      if (v >= 1e6) return '€' + (v / 1e6).toFixed(0) + 'M';
-      if (v >= 1e3) return '€' + (v / 1e3).toFixed(0) + 'K';
-      return '€' + v;
+    function fmtUSD(v)  { return fmtMoney(v, '$'); }
+    function fmtEUR(v)  { return fmtMoney(v, '€'); }
+    // Axis labels: as short as possible but never two identical ticks ($16.2M, $16.4M…)
+    function fmtAxisMoney(v, sym) {
+      const trim = n => String(+n.toFixed(2));
+      if (v >= 1e9) return sym + trim(v / 1e9) + 'B';
+      if (v >= 1e6) return sym + trim(v / 1e6) + 'M';
+      if (v >= 1e3) return sym + trim(v / 1e3) + 'K';
+      return sym + trim(v);
     }
+    function fmtAxisUSD(v) { return fmtAxisMoney(v, '$'); }
+    function fmtAxisEUR(v) { return fmtAxisMoney(v, '€'); }
+    // Holder counts are whole numbers: skip fractional ticks (0.5, 1.5…) on small axes
+    function fmtAxisInt(v) { return Number.isInteger(v) ? fmtInt(v) : ''; }
+    function fmtHolders(v) { return fmtInt(v) + (Math.round(v) === 1 ? ' holder' : ' holders'); }
     function fmtDate(s) {
       const [y, m, d] = s.split('-');
-      return `${d}/${m}/${String(y).slice(2)}`;
+      return `${+d} ${MONTHS_SHORT[+m - 1]} ${y}`;
     }
 
     // ── Date axis ticks (DefiLlama-style: only calendar boundaries) ─────────────
@@ -1164,7 +1214,7 @@
 
         const rate = getRateForDate(isoDate);
         const rateFooter = rate
-          ? `<div class="tt-rate">${currentCurrency === 'EUR' ? `1 $ = ${(1/rate).toFixed(4)} €` : `1 € = ${rate.toFixed(4)} $`}</div>`
+          ? `<div class="tt-rate">${currentCurrency === 'EUR' ? `$1 = €${(1/rate).toFixed(4)}` : `€1 = $${rate.toFixed(4)}`}</div>`
           : '';
 
         el.innerHTML = `
@@ -1245,6 +1295,15 @@
     function removeRangeNav(canvasId) {
       const card = document.getElementById(canvasId)?.parentElement?.parentElement;
       card?.querySelectorAll('.range-nav, .range-presets').forEach(e => e.remove());
+      liveNavs.delete(canvasId.replace(/^chart-/, ''));
+    }
+
+    // Charts of a sync group always show the same period: the 4 Global Overview charts,
+    // and the market cap / holders pair inside each accordion.
+    const liveNavs  = new Map();  // chartId → navigator of a line chart currently mounted
+    const navGroups = {};         // sync group → Set of chartIds (pie-mode members included)
+    function navSyncGroup(chartId) {
+      return chartId.startsWith('global-') ? 'global' : chartId.replace(/-(mcap|holders)$/, '');
     }
 
     // Selection is kept as category indices [lo, hi] inside the domain [domMin, domMax].
@@ -1265,21 +1324,48 @@
       let preset = null;   // key of the active period button, null for a custom range
       let chart = null, el, mini, maskL, maskR, win, hL, hR, presetBtns = null;
       let drag = null, raf = 0, drawRaf = 0, lastSig = null, lastRefs = [];
+      const syncGroup = navSyncGroup(chartId);
+      (navGroups[syncGroup] ||= new Set()).add(chartId);
+
+      restoreSaved();
 
       // A preset is stored as "last N days" so it follows new daily data;
       // a custom range uses dates, where a null bound sticks to the data edge
-      const saved = navRanges[chartId];
-      if (saved?.preset) {
-        setPreset(saved.preset);
-      } else if (saved) {
-        const at = (iso, fallback) => {
-          const i = iso ? rawDates.indexOf(iso) : -1;
-          return i >= 0 ? i : fallback;
-        };
-        lo = at(saved.from, domMin);
-        hi = at(saved.to, domMax);
+      function restoreSaved() {
+        const saved = navRanges[chartId];
+        preset = null;
+        if (saved?.preset) {
+          setPreset(saved.preset);
+        } else if (saved) {
+          lo = idxFor(saved.from, 'from');
+          hi = idxFor(saved.to, 'to');
+        } else {
+          lo = domMin;
+          hi = domMax;
+        }
+        clamp();
       }
-      clamp();
+
+      // Index of a date in this chart; a range synced from another chart may name a
+      // date this one doesn't have, so take the nearest day inside the range
+      function idxFor(iso, side) {
+        if (!iso) return side === 'from' ? domMin : domMax;
+        let i = rawDates.findIndex(d => d >= iso);
+        if (i < 0) return domMax;
+        if (side === 'to' && rawDates[i] > iso) i = Math.max(0, i - 1);
+        return i;
+      }
+
+      // Copy this chart's period to the other charts of its group
+      function broadcast(animate) {
+        const spec = navRanges[chartId];
+        navGroups[syncGroup].forEach(id => {
+          if (id === chartId) return;
+          if (spec) navRanges[id] = { ...spec };
+          else delete navRanges[id];
+          liveNavs.get(id)?.follow(animate);
+        });
+      }
 
       function setPreset(key) {
         const p = RANGE_PRESETS.find(x => x.key === key);
@@ -1337,6 +1423,7 @@
       function animateTo() {
         apply();
         chart.update({ duration: 400, easing: 'easeInOutQuart' });
+        broadcast(true);
       }
 
       // Grey area of the stacked total of visible series over the domain
@@ -1453,6 +1540,9 @@
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
         el.classList.remove('is-dragging');
+        // Flush the last pending frame, then bring the other charts of the group to this period
+        if (raf) { cancelAnimationFrame(raf); commitDrag(); }
+        if (drag.moved) broadcast(true);
         // Plain click outside the window: recentre the window on that date
         if (!drag.moved && drag.mode === 'create') {
           const span = hi - lo;
@@ -1461,6 +1551,7 @@
           hi = lo + span;
           apply();
           chart.update({ duration: 350, easing: 'easeOutQuart' });
+          broadcast(true);
         }
         drag = null;
       }
@@ -1470,7 +1561,7 @@
         animateTo();
       }
 
-      return {
+      const api = {
         get min() { return lo; },
         get max() { return hi; },
         plugin: {
@@ -1482,6 +1573,7 @@
           chart = c;
           const chartWrap = chart.canvas.parentElement;
           chartWrap.parentElement.querySelectorAll('.range-nav, .range-presets').forEach(e => e.remove());
+          liveNavs.set(chartId, api);
           el = document.createElement('div');
           el.className = 'range-nav';
           el.title = 'Drag to zoom · double-click to reset';
@@ -1533,7 +1625,15 @@
           clamp();
           apply();
         },
+        // Another chart of the group changed period: re-read it from navRanges
+        follow(animate) {
+          if (!chart || !el?.isConnected || liveNavs.get(chartId) !== api) return;
+          restoreSaved();
+          apply();
+          chart.update(animate ? { duration: 400, easing: 'easeInOutQuart' } : 'none');
+        },
       };
+      return api;
     }
 
     // ── Line chart ──────────────────────────────────────────────────────────────
@@ -1888,126 +1988,72 @@
       return 0;
     }
 
-    function fmtKpiMcap(v, sym = '$') {
-      if (v >= 1e9) return sym + (v / 1e9).toFixed(2) + 'B';
-      if (v >= 1e6) return sym + (v / 1e6).toFixed(2) + 'M';
-      if (v >= 1e3) return sym + (v / 1e3).toFixed(1) + 'K';
-      return sym + ' ' + fmtSpaced(Math.round(v));
-    }
-
-    function fmtDetailMcap(v, sym = '$') {
-      return sym + ' ' + fmtSpaced(Math.round(v));
-    }
-
     function pct(part, total) {
       return total > 0 ? (part / total * 100).toFixed(1) + '%' : '—';
     }
 
-    function buildKpiCards() {
-      // Chain metadata
-      const ALL_CHAINS = GLOBAL_CHAIN_CHAINS;
-      const TOKEN_META = GLOBAL_TOKEN_CHAINS;
+    // One KPI card: headline total, share bar, then every item with value and share.
+    // items: [{ label, color, value }], already sorted
+    function renderKpiCard(el, { label, total, fmt, items, star }) {
+      const shown = items.filter(it => it.value > 0);
+      const starHtml = star ? `<sup class="kpi-star" title="${star}">*</sup>` : '';
+      el.innerHTML = `
+        <div class="kpi-label">${label}</div>
+        <div class="kpi-main">${fmt(total)}${starHtml}</div>
+        <div class="kpi-bar">
+          ${shown.map(it => `<div class="kpi-bar-seg" style="flex-grow:${it.value};background:${it.color}"
+               title="${it.label} · ${fmt(it.value)} (${pct(it.value, total)})"></div>`).join('')}
+        </div>
+        <div class="kpi-details">
+          ${shown.map(it => `
+            <div class="kpi-row">
+              <div class="kpi-dot" style="background:${it.color}"></div>
+              <span class="kpi-row-name">${it.label}</span>
+              <span class="kpi-row-val">${fmt(it.value)}</span>
+              <span class="kpi-row-pct">${pct(it.value, total)}</span>
+            </div>`).join('')}
+        </div>`;
+    }
 
-      // ── Currency-aware keys & formatters ──────────────────────────────────
+    function buildKpiCards() {
       const isUSD      = currentCurrency === 'USD';
       const eurcvMcKey = isUSD ? 'marketcap' : 'supply';
       const usdcvMcKey = isUSD ? 'supply'    : 'supply_eur';
-      const mcapSym    = isUSD ? '$' : '€';
+      const fmtMcap    = isUSD ? fmtUSD : fmtEUR;
+      const byValue    = (a, b) => b.value - a.value;
+      const sum        = arr => arr.reduce((a, b) => a + b, 0);
 
-      // ── Latest market cap per chain & token ────────────────────────────────
-      const eurcvMcapLatest = state.eurcv.mcapData.map(s => getLatestValue(s, eurcvMcKey));
-      const usdcvMcapLatest = state.usdcv.mcapData.map(s => getLatestValue(s, usdcvMcKey));
-      const eurcvTotal = eurcvMcapLatest.reduce((a, b) => a + b, 0);
-      const usdcvTotal = usdcvMcapLatest.reduce((a, b) => a + b, 0);
-      const grandMcap  = eurcvTotal + usdcvTotal;
+      // Latest value per chain, for each token (USDCV only has the first chains)
+      const eurcvMcap = state.eurcv.mcapData.map(s => getLatestValue(s, eurcvMcKey));
+      const usdcvMcap = state.usdcv.mcapData.map(s => getLatestValue(s, usdcvMcKey));
+      const eurcvHold = state.eurcv.holdersData.map(s => getLatestValue(s, 'holders'));
+      const usdcvHold = state.usdcv.holdersData.map(s => getLatestValue(s, 'holders'));
 
-      // ── Per-chain market cap ───────────────────────────────────────────────
-      const chainMcaps = ALL_CHAINS.map((ch, i) => ({
-        ...ch,
-        value: (eurcvMcapLatest[i] || 0) + (i < usdcvMcapLatest.length ? usdcvMcapLatest[i] : 0),
-      })).sort((a, b) => b.value - a.value);
+      const tokenItems = (eurcv, usdcv) => [
+        { ...GLOBAL_TOKEN_CHAINS[0], value: sum(eurcv) },
+        { ...GLOBAL_TOKEN_CHAINS[1], value: sum(usdcv) },
+      ].sort(byValue);
+      const chainItems = (eurcv, usdcv) => GLOBAL_CHAIN_CHAINS
+        .map((ch, i) => ({ ...ch, value: (eurcv[i] || 0) + (usdcv[i] || 0) }))
+        .sort(byValue);
 
-      // ── Latest holders per chain & token ──────────────────────────────────
-      const eurcvHoldLatest = state.eurcv.holdersData.map(s => getLatestValue(s, 'holders'));
-      const usdcvHoldLatest = state.usdcv.holdersData.map(s => getLatestValue(s, 'holders'));
-      const eurcvHoldTotal  = eurcvHoldLatest.reduce((a, b) => a + b, 0);
-      const usdcvHoldTotal  = usdcvHoldLatest.reduce((a, b) => a + b, 0);
-      const grandHolders    = eurcvHoldTotal + usdcvHoldTotal;
+      const mcapTotal = sum(eurcvMcap) + sum(usdcvMcap);
+      const holdTotal = sum(eurcvHold) + sum(usdcvHold);
+      const holdStar  = 'Non-deduplicated: a wallet holding both tokens or on several chains is counted each time';
+      const cur       = currentCurrency;
 
-      // ── Per-chain holders ─────────────────────────────────────────────────
-      const chainHolders = ALL_CHAINS.map((ch, i) => ({
-        ...ch,
-        value: (eurcvHoldLatest[i] || 0) + (i < usdcvHoldLatest.length ? usdcvHoldLatest[i] : 0),
-      })).sort((a, b) => b.value - a.value);
-
-      // ── Render Card 1 — Total Market Cap ──────────────────────────────────
-      document.getElementById('kpi-total-mcap').innerHTML = `
-        <div class="kpi-label">Total Market Cap (${currentCurrency})</div>
-        <div class="kpi-main">${fmtKpiMcap(grandMcap, mcapSym)}</div>
-        <div class="kpi-details">
-          ${TOKEN_META.map((t, i) => {
-            const val = i === 0 ? eurcvTotal : usdcvTotal;
-            return `<div class="kpi-row">
-              <div class="kpi-dot" style="background:${t.color}"></div>
-              <span class="kpi-row-name">${t.label}</span>
-              <span class="kpi-row-val">${fmtDetailMcap(val, mcapSym)}</span>
-              <span class="kpi-row-pct">(${pct(val, grandMcap)})</span>
-            </div>`;
-          }).join('')}
-        </div>`;
-
-      // ── Render Card 2 — Market Cap by Chain ───────────────────────────────
-      const [topChainMcap, ...otherChainsMcap] = chainMcaps.filter(c => c.value > 0);
-      document.getElementById('kpi-chain-mcap').innerHTML = `
-        <div class="kpi-label">Market Cap by Chain (${currentCurrency})</div>
-        ${topChainMcap ? `
-          <div class="kpi-main">${fmtKpiMcap(topChainMcap.value, mcapSym)}</div>
-          <div class="kpi-main-sub"><span style="color:${topChainMcap.color}">${topChainMcap.label}</span> <span class="kpi-row-pct">(${pct(topChainMcap.value, grandMcap)})</span></div>
-        ` : '<div class="kpi-main">—</div>'}
-        <div class="kpi-details">
-          ${otherChainsMcap.map(c => `
-            <div class="kpi-row">
-              <div class="kpi-dot" style="background:${c.color}"></div>
-              <span class="kpi-row-name">${c.label}</span>
-              <span class="kpi-row-val">${fmtDetailMcap(c.value, mcapSym)}</span>
-              <span class="kpi-row-pct">(${pct(c.value, grandMcap)})</span>
-            </div>`).join('')}
-        </div>`;
-
-      // ── Render Card 3 — Total Holders ─────────────────────────────────────
-      document.getElementById('kpi-total-holders').innerHTML = `
-        <div class="kpi-label">Total Holders</div>
-        <div class="kpi-main">${fmtSpaced(grandHolders)}</div>
-        <div class="kpi-note-tiny">* non-deduplicated cross-chain count</div>
-        <div class="kpi-details">
-          ${TOKEN_META.map((t, i) => {
-            const val = i === 0 ? eurcvHoldTotal : usdcvHoldTotal;
-            return `<div class="kpi-row">
-              <div class="kpi-dot" style="background:${t.color}"></div>
-              <span class="kpi-row-name">${t.label}</span>
-              <span class="kpi-row-val">${fmtSpaced(val)}</span>
-              <span class="kpi-row-pct">(${pct(val, grandHolders)})</span>
-            </div>`;
-          }).join('')}
-        </div>`;
-
-      // ── Render Card 4 — Holders by Chain ──────────────────────────────────
-      const [topChainH, ...othersH] = chainHolders.filter(c => c.value > 0);
-      document.getElementById('kpi-chain-holders').innerHTML = `
-        <div class="kpi-label">Holders by Chain</div>
-        ${topChainH ? `
-          <div class="kpi-main">${fmtSpaced(topChainH.value)}</div>
-          <div class="kpi-main-sub"><span style="color:${topChainH.color}">${topChainH.label}</span> <span class="kpi-row-pct">(${pct(topChainH.value, grandHolders)})</span></div>
-        ` : '<div class="kpi-main">—</div>'}
-        <div class="kpi-details">
-          ${othersH.map(c => `
-            <div class="kpi-row">
-              <div class="kpi-dot" style="background:${c.color}"></div>
-              <span class="kpi-row-name">${c.label}</span>
-              <span class="kpi-row-val">${fmtSpaced(c.value)}</span>
-              <span class="kpi-row-pct">(${pct(c.value, grandHolders)})</span>
-            </div>`).join('')}
-        </div>`;
+      renderKpiCard(document.getElementById('kpi-total-mcap'), {
+        label: `Total Market Cap (${cur})`, total: mcapTotal, fmt: fmtMcap, items: tokenItems(eurcvMcap, usdcvMcap),
+      });
+      renderKpiCard(document.getElementById('kpi-chain-mcap'), {
+        label: `Market Cap by Chain (${cur})`, total: mcapTotal, fmt: fmtMcap, items: chainItems(eurcvMcap, usdcvMcap),
+      });
+      renderKpiCard(document.getElementById('kpi-total-holders'), {
+        label: 'Total Holders', total: holdTotal, fmt: fmtInt, items: tokenItems(eurcvHold, usdcvHold), star: holdStar,
+      });
+      renderKpiCard(document.getElementById('kpi-chain-holders'), {
+        label: 'Holders by Chain', total: holdTotal, fmt: fmtInt, items: chainItems(eurcvHold, usdcvHold), star: holdStar,
+      });
     }
 
     // ── Global overview helpers ─────────────────────────────────────────────────
@@ -2036,8 +2082,8 @@
       }));
     }
 
-    const fmtH     = v => fmtSpaced(v) + ' holders';
-    const fmtAxisH = v => fmtSpaced(v);
+    const fmtH     = fmtHolders;
+    const fmtAxisH = fmtAxisInt;
 
     const globalData = {
       'mcap-token':    { mode: 'line', chart: null, chains: null, seriesArr: null, fmtVal: fmtUSD,  fmtAxis: fmtAxisUSD, useRates: true  },
@@ -2101,8 +2147,8 @@
       const fmtMcAxis  = isUSD ? fmtAxisUSD : fmtAxisEUR;
       const mcapLabel  = isUSD ? 'USD' : 'EUR';
 
-      document.getElementById('global-mcap-token-title').textContent = `Total Market Cap by Token (${mcapLabel})`;
-      document.getElementById('global-mcap-chain-title').textContent = `Total Market Cap by Chain (${mcapLabel})`;
+      document.getElementById('global-mcap-token-title').textContent = `Market Cap by Token (${mcapLabel})`;
+      document.getElementById('global-mcap-chain-title').textContent = `Market Cap by Chain (${mcapLabel})`;
 
       // ── Market Cap by Token ─────────────────────────────────────────────────
       const eurcvMcapTotal = mergeSeries(state.eurcv.mcapData.map(s => ({ series: s, key: eurcvMcKey })));
@@ -2209,8 +2255,8 @@
         if (s.holdersChart) { s.holdersChart.destroy(); s.holdersChart = null; }
         const wrap = canvas.parentElement;
         wrap.innerHTML = `<canvas id="${canvasId}"></canvas>`;
-        const fmtVal  = v => fmtSpaced(v) + ' holders';
-        const fmtAxis = v => fmtSpaced(v);
+        const fmtVal  = fmtHolders;
+        const fmtAxis = fmtAxisInt;
         if (s.holdersMode === 'line') {
           s.holdersChart = buildLineChart(canvasId, buildStacked(chains, s.holdersData, 'holders'), fmtVal, fmtAxis);
         } else {
@@ -2230,6 +2276,53 @@
       if (pieBtn)  pieBtn.classList.toggle('active',  mode === 'pie');
       rebuildChart(token, type);
     }
+
+    // Expand rows must span exactly the visible columns: a larger colspan makes the browser
+    // add phantom columns that eat the table's spare width (columns hide at breakpoints)
+    function visibleColCount(table) {
+      const head = table.tHead.rows[table.tHead.rows.length - 1];
+      return [...head.cells].filter(c => getComputedStyle(c).display !== 'none').length;
+    }
+    function syncExpandColspans() {
+      document.querySelectorAll('.tracker-table').forEach(t => {
+        const n = visibleColCount(t);
+        t.querySelectorAll('.tracker-expand-row > td').forEach(td => { if (td.colSpan !== n) td.colSpan = n; });
+      });
+    }
+    let colspanTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(colspanTimer);
+      colspanTimer = setTimeout(syncExpandColspans, 60);
+    });
+
+    // ── Grouped table header ────────────────────────────────────────────────────
+    // Adds a first header row labelling column groups ("Holders", "Market Cap") above
+    // Total · 1D · 7D · 1M. One cell per column with the same classes as the column, so the
+    // responsive display:none rules hide it together with its column (no colspan to maintain).
+    // It is the first row, so it also carries the widths used by table-layout: fixed.
+    function buildHeaderGroups(table) {
+      const row = table.tHead.rows[0];
+      if (!row.querySelector('[data-group]') || table.tHead.querySelector('.th-group-row')) return;
+      const cells = [...row.cells];
+      const groupRow = document.createElement('tr');
+      groupRow.className = 'th-group-row';
+      cells.forEach(th => {
+        const c = document.createElement('th');
+        c.className = th.className.replace(/\b(th-sortable|sort-active|th-right)\b/g, '').trim();
+        c.style.width = th.style.width;
+        const g = th.dataset.group;
+        if (g) {
+          c.classList.add('th-grp');
+          if (th.dataset.groupLabel) {
+            c.classList.add('th-grp-start');
+            c.textContent = th.dataset.groupLabel;
+          }
+        }
+        groupRow.appendChild(c);
+      });
+      row.before(groupRow);
+    }
+    document.querySelectorAll('.tracker-table').forEach(buildHeaderGroups);
 
     // ── Tracker table ───────────────────────────────────────────────────────────
     let trackerSort = { key: 'mcap', dir: 'desc' };
@@ -2303,19 +2396,22 @@
           const sym = currentCurrency === 'USD' ? '$' : '€';
           let num;
           if (a >= 1e9)      num = (a / 1e9).toFixed(2) + 'B';
-          else if (a >= 1e6) num = (a / 1e6).toFixed(2) + 'M';
+          else if (a >= 1e6) num = (a / 1e6).toFixed(a >= 1e8 ? 1 : 2) + 'M';
           else if (a >= 1e3) num = (a / 1e3).toFixed(1) + 'K';
           else               num = a.toFixed(0);
-          return { html: `<span class="${cls}">${sign}${num}${sym}</span>` };
+          return { html: `<span class="${cls}">${sign}${sym}${num}</span>` };
         }
         // holders
-        return { html: `<span class="${cls}">${sign}${Math.round(a)}</span>` };
+        return { html: `<span class="${cls}">${sign}${fmtInt(a)}</span>` };
       }
       // pct mode (default / fallback)
       if (pct === null || pct === undefined) return { html: '<span class="chg-zero">—</span>' };
       const cls  = pct > 0 ? 'chg-pos' : pct < 0 ? 'chg-neg' : 'chg-zero';
       const sign = pct > 0 ? '+' : '';
-      return { html: `<span class="${cls}">${sign}${pct.toFixed(2)}%</span>` };
+      // Keep it to 7 characters so it fits the narrow column: +0.04% · +22.95% · +229.8% · +1234%
+      const p    = Math.abs(pct);
+      const txt  = pct.toFixed(p >= 1000 ? 0 : p >= 100 ? 1 : 2);
+      return { html: `<span class="${cls}">${sign}${txt}%</span>` };
     }
 
     function getTokenRows() {
@@ -2499,8 +2595,8 @@
         if (titleEl) titleEl.textContent = `Market Capitalization (${currentCurrency})`;
 
       } else {
-        const fmtVal  = v => fmtSpaced(v) + ' holders';
-        const fmtAxis = v => fmtSpaced(v);
+        const fmtVal  = fmtHolders;
+        const fmtAxis = fmtAxisInt;
         const series  = chainDef.sgTokens.map(t => state[t.tokenId].holdersData[t.chainIdx] || []);
         if (s.holdersChart) { s.holdersChart.destroy(); s.holdersChart = null; }
         canvas.parentElement.innerHTML = `<canvas id="${canvasId}"></canvas>`;
@@ -2576,11 +2672,11 @@
           </td>
           <td class="td-ticker cchain-native">${chain.nativeToken}</td>
           <td class="td-chains cchain-tokens"><div class="chain-logos">${tokenLogosHtml}</div></td>
-          <td class="td-holders th-right">${fmtSpaced(chain.holders)}</td>
+          <td class="td-holders th-right cchain-holders">${fmtInt(chain.holders)}</td>
           <td class="td-change th-right cchain-h1d">${fmtChg(chain.holdChg1d, chain.holdChg1dAbs, 'holders').html}</td>
           <td class="td-change th-right cchain-h7d">${fmtChg(chain.holdChg7d, chain.holdChg7dAbs, 'holders').html}</td>
           <td class="td-change th-right cchain-h1m">${fmtChg(chain.holdChg1m, chain.holdChg1mAbs, 'holders').html}</td>
-          <td class="td-mcap th-right">${fmtKpiMcap(chain.mcap, mcapSym)}</td>
+          <td class="td-mcap th-right">${fmtMoney(chain.mcap, mcapSym)}</td>
           <td class="td-change th-right cchain-mc1d">${fmtChg(chain.mcapChg1d, chain.mcapChg1dAbs, 'mcap').html}</td>
           <td class="td-change th-right cchain-mc7d">${fmtChg(chain.mcapChg7d, chain.mcapChg7dAbs, 'mcap').html}</td>
           <td class="td-change th-right cchain-mc1m">${fmtChg(chain.mcapChg1m, chain.mcapChg1mAbs, 'mcap').html}</td>
@@ -2592,7 +2688,7 @@
         const trExp = document.createElement('tr');
         trExp.className = 'tracker-expand-row';
         const td = document.createElement('td');
-        td.colSpan = 13;
+        td.colSpan = visibleColCount(tbody.closest('table'));
         const expandBody = document.createElement('div');
         expandBody.className = 'expand-body';
         expandBody.id = `chain-expand-${chain.id}`;
@@ -2718,11 +2814,11 @@
           </td>
           <td class="td-ticker col-ticker">${token.ticker}</td>
           <td class="td-chains col-chains">${chainLogosHtml}</td>
-          <td class="td-holders col-holders" title="* Non-deduplicated cross-chain count">${fmtSpaced(token.holders)}<span class="holders-star">*</span></td>
+          <td class="td-holders col-holders" title="* Non-deduplicated cross-chain count">${fmtInt(token.holders)}<span class="holders-star">*</span></td>
           <td class="td-change col-h1d">${fmtChg(token.holdChg1d, token.holdChg1dAbs, 'holders').html}</td>
           <td class="td-change col-h7d">${fmtChg(token.holdChg7d, token.holdChg7dAbs, 'holders').html}</td>
           <td class="td-change col-h1m">${fmtChg(token.holdChg1m, token.holdChg1mAbs, 'holders').html}</td>
-          <td class="td-mcap col-mcap">${fmtKpiMcap(token.mcap, mcapSym)}</td>
+          <td class="td-mcap col-mcap">${fmtMoney(token.mcap, mcapSym)}</td>
           <td class="td-change col-1d">${fmtChg(token.chg1d, token.chg1dAbs, 'mcap').html}</td>
           <td class="td-change col-7d">${fmtChg(token.chg7d, token.chg7dAbs, 'mcap').html}</td>
           <td class="td-change col-1m">${fmtChg(token.chg1m, token.chg1mAbs, 'mcap').html}</td>
@@ -2736,7 +2832,7 @@
         trExp.className = 'tracker-expand-row';
         trExp.dataset.token = token.id;
         const td = document.createElement('td');
-        td.colSpan = 13;
+        td.colSpan = visibleColCount(tbody.closest('table'));
         const expandBody = document.createElement('div');
         expandBody.className = 'expand-body';
         expandBody.id = 'expand-' + token.id;
@@ -2828,7 +2924,7 @@
       rows.forEach(token => {
         const tr = document.querySelector(`.tracker-row[data-token="${token.id}"]`);
         if (!tr) return;
-        tr.querySelector('.td-mcap').innerHTML    = fmtKpiMcap(token.mcap, mcapSym);
+        tr.querySelector('.td-mcap').innerHTML    = fmtMoney(token.mcap, mcapSym);
         tr.querySelector('.col-h1d').innerHTML    = fmtChg(token.holdChg1d, token.holdChg1dAbs, 'holders').html;
         tr.querySelector('.col-h7d').innerHTML    = fmtChg(token.holdChg7d, token.holdChg7dAbs, 'holders').html;
         tr.querySelector('.col-h1m').innerHTML    = fmtChg(token.holdChg1m, token.holdChg1mAbs, 'holders').html;
@@ -2849,7 +2945,7 @@
       rows.forEach(chain => {
         const tr = document.querySelector(`.chain-row[data-chain="${chain.id}"]`);
         if (!tr) return;
-        tr.querySelector('.td-mcap').innerHTML     = fmtKpiMcap(chain.mcap, mcapSym);
+        tr.querySelector('.td-mcap').innerHTML     = fmtMoney(chain.mcap, mcapSym);
         tr.querySelector('.cchain-h1d').innerHTML  = fmtChg(chain.holdChg1d, chain.holdChg1dAbs, 'holders').html;
         tr.querySelector('.cchain-h7d').innerHTML  = fmtChg(chain.holdChg7d, chain.holdChg7dAbs, 'holders').html;
         tr.querySelector('.cchain-h1m').innerHTML  = fmtChg(chain.holdChg1m, chain.holdChg1mAbs, 'holders').html;
@@ -2908,8 +3004,13 @@
       buildGlobalCharts();
       buildTrackerTable();
 
+      // Freshness = most recent day present in the data (the daily workflow's last run), not page load time
+      const latestDate = ['eurcv', 'usdcv']
+        .flatMap(t => [...state[t].mcapData, ...state[t].holdersData])
+        .map(s => s?.length ? s[s.length - 1].date : '')
+        .sort().pop();
       document.getElementById('last-updated').textContent =
-        'Last updated: ' + new Date().toLocaleString('en-GB', { timeZone: 'UTC' }) + ' UTC';
+        latestDate ? `Data as of ${fmtDate(latestDate)} (UTC, updated daily)` : '';
     }
 
     init();
