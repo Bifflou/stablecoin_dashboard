@@ -4,6 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CoinVertible Dashboard — SG Forge</title>
+  <meta name="description" content="On-chain dashboard for the CoinVertible stablecoins EURCV and USDCV by SG Forge: market cap, holders and daily changes on Ethereum, Solana, XRP Ledger and Stellar." />
+  <meta name="theme-color" content="#060C20" />
+
+  <!-- Icons: SVG favicon, PNG fallback, iOS home screen -->
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="img/favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+
+  <!-- Link previews (LinkedIn, Teams, Slack, X…): crawlers need absolute URLs -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="CoinVertible Dashboard" />
+  <meta property="og:title" content="CoinVertible Dashboard — EURCV & USDCV on-chain" />
+  <meta property="og:description" content="Market cap, holders and daily changes of SG Forge's EURCV and USDCV stablecoins across Ethereum, Solana, XRP Ledger and Stellar. Updated daily." />
+  <meta property="og:url" content="https://bifflou.github.io/stablecoin_dashboard/" />
+  <meta property="og:image" content="https://bifflou.github.io/stablecoin_dashboard/img/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="SG Forge logo" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -84,13 +103,22 @@
       z-index: 100;
     }
 
-    .header-accent {
-      width: 3px;
-      height: 26px;
-      background: var(--red);
-      border-radius: 2px;
-      flex-shrink: 0;
+    .header-logo { display: block; height: 26px; width: auto; flex-shrink: 0; color: var(--text); }
+
+    /* Data freshness: green when the daily refresh ran, amber when it is late */
+    .header-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-right: 6px;
+      font-size: 0.72rem;
+      color: var(--text-mute);
+      white-space: nowrap;
+      cursor: default;
     }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-mute); flex-shrink: 0; }
+    .status-dot.is-fresh { background: var(--green); box-shadow: 0 0 0 3px rgba(46,168,122,0.18); }
+    .status-dot.is-stale { background: #E2A33A;      box-shadow: 0 0 0 3px rgba(226,163,58,0.18); }
 
     header h1 {
       font-size: 1rem;
@@ -507,6 +535,8 @@
     @media (max-width: 767px) {
       header          { padding: 0 1.25rem; height: 54px; gap: 0.75rem; }
       header h1       { font-size: 0.9rem; }
+      .header-logo    { height: 22px; }
+      .header-status-text { display: none; }   /* the dot stays, with the date in its tooltip */
       .main-content   { padding: 1.25rem 1rem; }
       .global-grid    { grid-template-columns: 1fr; }
       .kpi-grid       { gap: 0.9rem; margin-bottom: 1.5rem; }
@@ -701,7 +731,57 @@
       .range-nav-handle::before { left: 4px; right: 4px; top: 8px; bottom: 8px; }
     }
 
-    #last-updated { margin-top: 2rem; font-size: 0.72rem; color: var(--text-mute); }
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    .site-footer {
+      margin-top: 2.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--text-mute);
+      line-height: 1.6;
+    }
+    .footer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.5rem;
+      margin-bottom: 0.9rem;
+    }
+    .footer-brand { display: flex; align-items: center; gap: 0.6rem; font-size: 0.8rem; font-weight: 700; color: var(--text-sec); }
+    .footer-logo  { height: 18px; width: auto; color: var(--text-sec); }
+    #last-updated { margin: 0; }
+    .footer-label {
+      margin-right: 0.5rem;
+      font-size: 0.63rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--text-sec);
+    }
+    .footer-sources a { color: var(--text-sec); text-decoration: none; border-bottom: 1px solid var(--border-hi); }
+    .footer-sources a:hover { color: var(--text); border-bottom-color: var(--text-mute); }
+    #rate-warning { margin-top: 0.5rem; color: #E2A33A; }
+    .footer-disclaimer { margin-top: 0.6rem; max-width: 880px; font-style: italic; }
+
+    /* ── Loading skeletons (replaced as soon as the data is in) ──────────── */
+    .skel,
+    .chart-wrap.is-loading::after {
+      background: linear-gradient(90deg, rgba(120,136,176,0.08) 25%, rgba(120,136,176,0.2) 37%, rgba(120,136,176,0.08) 63%);
+      background-size: 400% 100%;
+      animation: skel-shimmer 1.4s ease infinite;
+      border-radius: 4px;
+    }
+    @keyframes skel-shimmer { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
+    @media (prefers-reduced-motion: reduce) {
+      .skel, .chart-wrap.is-loading::after { animation: none; }
+    }
+    .skel-label    { width: 55%; height: 10px; margin-bottom: 0.9rem; }
+    .skel-main     { width: 45%; height: 26px; }
+    .skel-bar      { width: 100%; height: 6px; margin: 0.9rem 0 0.9rem; }
+    .skel-row      { width: 80%; height: 10px; margin-top: 0.5rem; }
+    .skel-tablerow { height: 22px; margin: 0.6rem 0; }
+    .chart-wrap.is-loading::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
 
     .card-header {
       display: flex;
@@ -809,10 +889,17 @@
 </head>
 <body>
   <header>
-    <div class="header-accent"></div>
+    <!-- SG Forge "F" (geometry from img/sg_logo.svg); the F follows the theme's text colour -->
+    <svg class="header-logo" viewBox="136.715 120.299 101.57 134.402" role="img" aria-label="SG Forge">
+      <path d="M167.82,145.259l0,109.442l-31.105,0l0,-134.402l101.57,0l0,24.96l-70.465,0Z" fill="currentColor"/>
+      <rect x="189.574" y="182.453" width="24.99" height="24.99" fill="#E9291E"/>
+    </svg>
     <h1>CoinVertible<span class="h1-suffix"> Dashboard</span></h1>
     <span class="header-badge">SG Forge</span>
     <div style="display:flex; align-items:center; gap:8px; margin-left:auto; flex-shrink:0;">
+      <span class="header-status" id="header-status" title="Loading data…">
+        <span class="status-dot"></span><span class="header-status-text">Loading…</span>
+      </span>
       <div class="toggle-wrap">
         <button class="toggle-btn" id="btn-light" onclick="setTheme('light')" title="Light theme">☀<span class="btn-label"> Light</span></button>
         <button class="toggle-btn" id="btn-dark"  onclick="setTheme('dark')" title="Dark theme">🌙<span class="btn-label"> Dark</span></button>
@@ -828,10 +915,10 @@
 
   <!-- ── KPI Cards ── -->
   <div class="kpi-grid">
-    <div class="kpi-card" id="kpi-total-mcap"></div>
-    <div class="kpi-card" id="kpi-chain-mcap"></div>
-    <div class="kpi-card" id="kpi-total-holders"></div>
-    <div class="kpi-card" id="kpi-chain-holders"></div>
+    <div class="kpi-card" id="kpi-total-mcap"><div class="skel skel-label"></div><div class="skel skel-main"></div><div class="skel skel-bar"></div><div class="skel skel-row"></div><div class="skel skel-row"></div></div>
+    <div class="kpi-card" id="kpi-chain-mcap"><div class="skel skel-label"></div><div class="skel skel-main"></div><div class="skel skel-bar"></div><div class="skel skel-row"></div><div class="skel skel-row"></div></div>
+    <div class="kpi-card" id="kpi-total-holders"><div class="skel skel-label"></div><div class="skel skel-main"></div><div class="skel skel-bar"></div><div class="skel skel-row"></div><div class="skel skel-row"></div></div>
+    <div class="kpi-card" id="kpi-chain-holders"><div class="skel skel-label"></div><div class="skel skel-main"></div><div class="skel skel-bar"></div><div class="skel skel-row"></div><div class="skel skel-row"></div></div>
   </div>
 
   <!-- ── Global Overview ── -->
@@ -851,7 +938,7 @@
             </button>
           </div>
         </div>
-        <div class="chart-wrap"><canvas id="chart-global-mcap-token"></canvas></div>
+        <div class="chart-wrap is-loading"><canvas id="chart-global-mcap-token"></canvas></div>
       </div>
 
       <div class="card">
@@ -866,7 +953,7 @@
             </button>
           </div>
         </div>
-        <div class="chart-wrap"><canvas id="chart-global-mcap-chain"></canvas></div>
+        <div class="chart-wrap is-loading"><canvas id="chart-global-mcap-chain"></canvas></div>
       </div>
 
       <div class="card">
@@ -881,7 +968,7 @@
             </button>
           </div>
         </div>
-        <div class="chart-wrap"><canvas id="chart-global-holders-token"></canvas></div>
+        <div class="chart-wrap is-loading"><canvas id="chart-global-holders-token"></canvas></div>
       </div>
 
       <div class="card">
@@ -896,7 +983,7 @@
             </button>
           </div>
         </div>
-        <div class="chart-wrap"><canvas id="chart-global-holders-chain"></canvas></div>
+        <div class="chart-wrap is-loading"><canvas id="chart-global-holders-chain"></canvas></div>
       </div>
 
     </div>
@@ -937,7 +1024,7 @@
             <th style="width:40px"></th>
           </tr>
         </thead>
-        <tbody id="tracker-tbody"></tbody>
+        <tbody id="tracker-tbody"><tr class="skel-tr"><td colspan="13"><div class="skel skel-tablerow"></div></td></tr><tr class="skel-tr"><td colspan="13"><div class="skel skel-tablerow"></div></td></tr></tbody>
       </table>
     </div>
     </div><!-- end tracker-token-view -->
@@ -963,17 +1050,44 @@
             <th style="width:40px"></th>
           </tr>
         </thead>
-        <tbody id="chain-tbody"></tbody>
+        <tbody id="chain-tbody"><tr class="skel-tr"><td colspan="13"><div class="skel skel-tablerow"></div></td></tr><tr class="skel-tr"><td colspan="13"><div class="skel skel-tablerow"></div></td></tr></tbody>
       </table>
     </div>
     </div><!-- end tracker-chain-view -->
 
   </div>
 
-  <p id="last-updated"></p>
-  <p id="rate-warning" style="display:none; margin-top:0.4rem; font-size:0.75rem; color:#E2601A;">
-    &#9888; Approximate EUR/USD rate (service unavailable, fallback 1.08)
-  </p>
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <svg class="footer-logo" viewBox="136.715 120.299 101.57 134.402" aria-hidden="true">
+          <path d="M167.82,145.259l0,109.442l-31.105,0l0,-134.402l101.57,0l0,24.96l-70.465,0Z" fill="currentColor"/>
+          <rect x="189.574" y="182.453" width="24.99" height="24.99" fill="#E9291E"/>
+        </svg>
+        <span>CoinVertible Dashboard</span>
+      </div>
+      <p id="last-updated"></p>
+    </div>
+    <p class="footer-sources">
+      <span class="footer-label">Data sources</span>
+      <a href="https://etherscan.io" target="_blank" rel="noopener">Etherscan</a> (Ethereum) ·
+      <a href="https://www.helius.dev" target="_blank" rel="noopener">Helius</a> (Solana) ·
+      <a href="https://xrplcluster.com" target="_blank" rel="noopener">XRPL Cluster</a> (XRP Ledger) ·
+      <a href="https://developers.stellar.org" target="_blank" rel="noopener">Stellar Horizon</a> &amp;
+      <a href="https://stellar.expert" target="_blank" rel="noopener">StellarExpert</a> (Stellar) ·
+      <a href="https://frankfurter.app" target="_blank" rel="noopener">Frankfurter</a> (ECB EUR/USD rates)
+    </p>
+    <p id="rate-warning" style="display:none;">
+      &#9888; Approximate EUR/USD rate (service unavailable, fallback 1.08)
+    </p>
+    <p class="footer-disclaimer">
+      Figures are computed from public on-chain data and third-party APIs and refreshed once a day, so they may be
+      delayed or incomplete. Holders are counted per chain and per token, without deduplication.
+      For information only — not investment advice.
+    </p>
+  </footer>
+
+  </div><!-- end main-content -->
 
   <script>
     // ── Chain definitions ───────────────────────────────────────────────────────
@@ -1638,6 +1752,7 @@
 
     // ── Line chart ──────────────────────────────────────────────────────────────
     function buildLineChart(canvasId, stackedData, fmtVal, fmtAxis, rates) {
+      document.getElementById(canvasId).parentElement.classList.remove('is-loading');
       const { labels, rawDates, paired, filled } = stackedData;
       const ctx = document.getElementById(canvasId).getContext('2d');
       const chartId = canvasId.replace(/^chart-/, '');
@@ -1739,6 +1854,7 @@
     }
 
     function buildPieChart(canvasId, seriesArr, chains, valueKey, fmtVal) {
+      document.getElementById(canvasId).parentElement.classList.remove('is-loading');
       removeRangeNav(canvasId);
       const ctx     = document.getElementById(canvasId).getContext('2d');
       const chartId = canvasId.replace(/^chart-/, '');
@@ -2286,7 +2402,7 @@
     function syncExpandColspans() {
       document.querySelectorAll('.tracker-table').forEach(t => {
         const n = visibleColCount(t);
-        t.querySelectorAll('.tracker-expand-row > td').forEach(td => { if (td.colSpan !== n) td.colSpan = n; });
+        t.querySelectorAll('.tracker-expand-row > td, .skel-tr > td').forEach(td => { if (td.colSpan !== n) td.colSpan = n; });
       });
     }
     let colspanTimer = 0;
@@ -2323,6 +2439,7 @@
       row.before(groupRow);
     }
     document.querySelectorAll('.tracker-table').forEach(buildHeaderGroups);
+    syncExpandColspans();  // loading skeleton rows
 
     // ── Tracker table ───────────────────────────────────────────────────────────
     let trackerSort = { key: 'mcap', dir: 'desc' };
@@ -3009,13 +3126,34 @@
         .flatMap(t => [...state[t].mcapData, ...state[t].holdersData])
         .map(s => s?.length ? s[s.length - 1].date : '')
         .sort().pop();
+      renderFreshness(latestDate);
+    }
+
+    // Header dot + footer line. The workflow runs once a day and stores yesterday's close,
+    // so data up to 2 days old is on schedule; anything older means a refresh failed.
+    function renderFreshness(latestDate) {
+      const status = document.getElementById('header-status');
+      const dot    = status.querySelector('.status-dot');
+      const text   = status.querySelector('.header-status-text');
+      if (!latestDate) {
+        text.textContent = 'No data';
+        status.title = 'The data files could not be loaded';
+        document.getElementById('last-updated').textContent = '';
+        return;
+      }
+      const ageDays = Math.floor((Date.now() - Date.parse(latestDate + 'T00:00:00Z')) / 86400000);
+      const fresh   = ageDays <= 2;
+      dot.classList.toggle('is-fresh', fresh);
+      dot.classList.toggle('is-stale', !fresh);
+      text.textContent = `Data as of ${fmtDate(latestDate)}`;
+      status.title = fresh
+        ? `Latest data: ${fmtDate(latestDate)} (UTC). Refreshed daily.`
+        : `Latest data: ${fmtDate(latestDate)} (UTC). The daily refresh looks late.`;
       document.getElementById('last-updated').textContent =
-        latestDate ? `Data as of ${fmtDate(latestDate)} (UTC, updated daily)` : '';
+        `Data as of ${fmtDate(latestDate)} (UTC) · refreshed daily`;
     }
 
     init();
   </script>
-
-  </div><!-- /.main-content -->
 </body>
 </html>

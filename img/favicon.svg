@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#fff"/>
+  <!-- SG Forge "F": geometry from img/sg_logo.svg, centred on its (187.5, 187.5) midpoint -->
+  <g transform="translate(32 32) scale(0.283) translate(-187.5 -187.5)">
+    <path d="M167.82,145.259l0,109.442l-31.105,0l0,-134.402l101.57,0l0,24.96l-70.465,0Z" fill="#000"/>
+    <rect x="189.574" y="182.453" width="24.99" height="24.99" fill="#E9291E"/>
+  </g>
+</svg>
